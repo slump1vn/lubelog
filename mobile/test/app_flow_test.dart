@@ -143,7 +143,7 @@ void main() {
     expect(store.token, 'r');
     expect(form(server.requests.first.body)['device_name'], 'Test phone');
 
-    await tester.tap(find.text('Thêm'));
+    await tester.tap(find.byKey(const Key('account')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('sign-out')));
     await tester.pumpAndSettle();

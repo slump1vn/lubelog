@@ -56,11 +56,49 @@ class FoodResultView extends StatelessWidget {
     final flags = analysis.flags ?? const [];
     final additives = analysis.additives ?? const [];
     final allergens = analysis.allergens ?? const [];
+    final personal = analysis.personal ?? const [];
+    final original = reading?.productName ?? '';
+    final title = [
+      reading?.productNameVi ?? '',
+      reading?.onlineName ?? '',
+      original,
+    ].firstWhere((x) => x.isNotEmpty, orElse: () => '');
+    final ingredientsVi = reading?.ingredientsVi ?? '';
+    final descriptionVi = reading?.descriptionVi ?? '';
+    final onlineName = reading?.onlineName ?? '';
+    final translated =
+        (reading?.productNameVi ?? '').isNotEmpty ||
+        ingredientsVi.isNotEmpty ||
+        descriptionVi.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if ((reading?.productName ?? '').isNotEmpty)
-          Text(reading!.productName!, style: theme.textTheme.titleLarge),
+        if (title.isNotEmpty) Text(title, style: theme.textTheme.titleLarge),
+        if (original.isNotEmpty && original != title)
+          Text('Tên trên nhãn: $original', style: quiet),
+        if (onlineName.isNotEmpty)
+          Text('Tên trên Open Food Facts: $onlineName', style: quiet),
+        if (descriptionVi.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(descriptionVi),
+          ),
+        if (ingredientsVi.isNotEmpty)
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: const Text('Thành phần (tiếng Việt)'),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(ingredientsVi),
+              ),
+            ],
+          ),
+        if (translated)
+          Text(
+            'Bản dịch do AI ở nhà làm. Nếu có dị ứng, hãy đọc lại nhãn gốc.',
+            style: quiet,
+          ),
         if (issues.isNotEmpty)
           Card(
             color: theme.colorScheme.errorContainer,
@@ -96,6 +134,23 @@ class FoodResultView extends StatelessWidget {
           Text(
             'Màu theo ngưỡng của Cơ quan Tiêu chuẩn Thực phẩm Anh (FSA). Giới hạn mỗi ngày theo WHO, cho người lớn ăn 2000 kcal.',
             style: quiet,
+          ),
+        if (personal.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text('Với gia đình anh chị', style: theme.textTheme.titleMedium),
+          for (final p in personal)
+            _PersonCard(p, drink: reading?.kind?.toJson() == 'Drink'),
+          Text(
+            'BMI theo ngưỡng cho người châu Á (WHO 2004). Nhu cầu năng lượng: công thức Mifflin-St Jeor nhân mức vận động (FAO/WHO/UNU 2004). Giới hạn riêng: chất béo 30%, chất béo bão hòa 10%, đường 10% năng lượng đó, muối 5 g (WHO).',
+            style: quiet,
+          ),
+        ] else if (analysis.hasNutrition == true)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'Nhập chiều cao, cân nặng ở mục Sức khỏe gia đình (biểu tượng người trên trang Nhãn thực phẩm) để xem khuyến cáo cho từng người.',
+              style: quiet,
+            ),
           ),
         if (flags.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -207,6 +262,102 @@ class _RatingTile extends StatelessWidget {
         '$name: $label${r.redByPortion == true ? ' (khẩu phần lớn)' : ''}',
       ),
       subtitle: Text('$per100$daily'),
+    );
+  }
+}
+
+String _bmiWord(String key) => switch (key) {
+  'underweight' => 'thiếu cân',
+  'normal' => 'bình thường',
+  'overweight' => 'thừa cân',
+  'obese' => 'béo phì',
+  _ => key,
+};
+
+class _PersonCard extends StatelessWidget {
+  const _PersonCard(this.p, {required this.drink});
+  final FoodMemberAdvice p;
+  final bool drink;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final quiet = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final shares = p.shares ?? const <FoodLimitShare>[];
+    final unit = drink ? 'ml' : 'g';
+    final portion = p.portionIs100 == true
+        ? 'Trên 100 $unit'
+        : (p.portionSize ?? 0) == 100 && p.portionIs100 != true
+        ? 'Một khẩu phần'
+        : 'Một khẩu phần (${_number(p.portionSize ?? 0)} $unit)';
+    return Card(
+      key: ValueKey('person-${p.name}'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(p.name ?? '', style: theme.textTheme.titleSmall),
+            Text(
+              'BMI ${_number(p.bmi ?? 0)} (${_bmiWord(p.bmiClass?.toJson() ?? '')}) · khoảng ${_number(p.energyNeedKcal ?? 0)} kcal/ngày${p.ageAssumed == true ? ' · tạm tính 35 tuổi' : ''}',
+              style: quiet,
+            ),
+            if (shares.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text('$portion:'),
+              for (final sh in shares) _ShareBar(sh),
+              if (p.maxPortionsPerDay != null)
+                Text(
+                  'Tối đa khoảng ${_number(p.maxPortionsPerDay!)} phần mỗi ngày là chạm một giới hạn, nếu chỉ tính riêng sản phẩm này.',
+                  style: quiet,
+                ),
+            ],
+            for (final n in p.notes ?? const <FoodNote>[]) _NoteText(n),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ShareBar extends StatelessWidget {
+  const _ShareBar(this.share);
+  final FoodLimitShare share;
+
+  @override
+  Widget build(BuildContext context) {
+    final key = share.nutrient?.toJson() ?? '';
+    final percent = (share.percent ?? 0).toDouble();
+    final color = key == 'energy'
+        ? Colors.blueGrey
+        : percent >= 50
+        ? const Color(0xFFC62828)
+        : percent >= 30
+        ? const Color(0xFFF9A825)
+        : const Color(0xFF2E7D32);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(key == 'energy' ? 'Năng lượng' : nutrientName(key)),
+          ),
+          Expanded(
+            child: LinearProgressIndicator(
+              value: (percent / 100).clamp(0, 1),
+              color: color,
+              minHeight: 6,
+            ),
+          ),
+          SizedBox(
+            width: 48,
+            child: Text('${_number(percent)}%', textAlign: TextAlign.end),
+          ),
+        ],
+      ),
     );
   }
 }

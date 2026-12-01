@@ -30,6 +30,12 @@ namespace CarCareTracker.Logic
                 ProductName = Text(reading.ProductName, 120),
                 Brand = Text(reading.Brand, 80),
                 Barcode = new string((reading.Barcode ?? string.Empty).Where(char.IsDigit).Take(14).ToArray()),
+                Language = new string((reading.Language ?? string.Empty).Trim().ToLowerInvariant().Where(x => x >= 'a' && x <= 'z').Take(8).ToArray()),
+                ProductNameVi = Text(reading.ProductNameVi, 160),
+                IngredientsVi = Text(reading.IngredientsVi, 4000),
+                DescriptionVi = Text(reading.DescriptionVi, 1500),
+                OnlineName = Text(reading.OnlineName, 160),
+                OnlineUrl = SafeOnlineUrl(reading.OnlineUrl),
                 Kind = Enum.IsDefined(reading.Kind) ? reading.Kind : FoodKind.Food,
                 Basis = Enum.IsDefined(reading.Basis) ? reading.Basis : NutrientBasis.Per100,
                 ServingSize = serving == 0 ? null : serving,
@@ -48,6 +54,19 @@ namespace CarCareTracker.Logic
                 Uncertain = (reading.Uncertain ?? new List<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct().Take(30).ToList()
             };
         }
+
+        /// <summary>Only Open Food Facts product pages are kept, so a reading cannot carry an arbitrary link.</summary>
+        public static string SafeOnlineUrl(string? url)
+        {
+            if (Uri.TryCreate((url ?? string.Empty).Trim(), UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+                && (uri.Host == "openfoodfacts.org" || uri.Host.EndsWith(".openfoodfacts.org")) && uri.AbsoluteUri.Length <= 300)
+            {
+                return uri.AbsoluteUri;
+            }
+            return string.Empty;
+        }
+        /// <summary>True when the label is in neither Vietnamese nor English (or the language is unknown but a translation exists).</summary>
+        public static bool IsForeign(FoodLabelReading reading) => reading.Language.Length > 0 ? reading.Language != "vi" && reading.Language != "en" : false;
 
         /// <summary>Salt in grams: as printed, or from sodium (salt = sodium × 2.5).</summary>
         public static decimal? SaltOf(FoodLabelReading reading)
@@ -136,7 +155,8 @@ namespace CarCareTracker.Logic
             analysis.TransFatPer100 = Per100(reading, reading.TransFat);
             analysis.Issues = CheckNumbers(reading);
 
-            var text = NormalizeText(reading.Ingredients);
+            //the Vietnamese translation is searched too, so allergens and additive names on Japanese or Korean labels are found.
+            var text = NormalizeText(string.IsNullOrWhiteSpace(reading.IngredientsVi) ? reading.Ingredients : reading.Ingredients + "\n" + reading.IngredientsVi);
             analysis.Additives = FindAdditives(text);
             analysis.Allergens = FindAllergens(text, analysis.Additives);
             var profile = new HashSet<string>(profileAllergens ?? Enumerable.Empty<string>());
@@ -164,6 +184,16 @@ namespace CarCareTracker.Logic
             if (reading.Kind == FoodKind.Drink && analysis.Additives.Any(x => x.Code == "211") && analysis.Additives.Any(x => x.Code == "300"))
             {
                 analysis.Flags.Add(FoodReference.BenzoateAscorbicNote);
+            }
+            var fibre100 = Per100(reading, reading.Fibre);
+            if (reading.Kind == FoodKind.Food && fibre100.HasValue && fibre100.Value >= FoodReference.FibreSourceFrom)
+            {
+                analysis.Flags.Add(FoodReference.FibreSourceNote);
+            }
+            if (reading.Protein.HasValue && reading.EnergyKcal.HasValue && reading.EnergyKcal.Value > 0
+                && reading.Protein.Value * 4m >= reading.EnergyKcal.Value * FoodReference.ProteinSourceEnergyShare)
+            {
+                analysis.Flags.Add(FoodReference.ProteinSourceNote);
             }
             if (!analysis.HasNutrition && string.IsNullOrWhiteSpace(reading.Ingredients))
             {

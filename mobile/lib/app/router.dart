@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../auth/auth_controller.dart';
 import '../features/home/home_shell.dart';
-import '../features/home/more_page.dart';
+import '../features/home/account_page.dart';
 import '../features/budget/budget_edit_page.dart';
 import '../features/budget/budget_page.dart';
+import '../features/food/food_members_page.dart';
 import '../features/food/food_page.dart';
+import '../features/health/health_page.dart';
 import '../features/receipt/receipt_page.dart';
 import '../features/reconciliation/reconciliation_page.dart';
 import '../features/sessions/sessions_page.dart';
@@ -47,6 +49,18 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/overview',
                 builder: (_, _) => const OverviewPage(),
+                routes: [
+                  GoRoute(
+                    path: 'account',
+                    builder: (_, _) => const AccountPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'sessions',
+                        builder: (_, _) => const SessionsPage(),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -55,6 +69,18 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/transactions',
                 builder: (_, _) => const TransactionsPage(),
+                routes: [
+                  GoRoute(
+                    path: 'reconciliation',
+                    builder: (_, _) => const ReconciliationPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'receipt',
+                        builder: (_, _) => const ReceiptPage(),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -75,19 +101,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/more',
-                builder: (_, _) => const MorePage(),
+                path: '/health',
+                builder: (_, _) => const HealthPage(),
                 routes: [
-                  GoRoute(
-                    path: 'reconciliation',
-                    builder: (_, _) => const ReconciliationPage(),
-                    routes: [
-                      GoRoute(
-                        path: 'receipt',
-                        builder: (_, _) => const ReceiptPage(),
-                      ),
-                    ],
-                  ),
                   GoRoute(
                     path: 'food',
                     builder: (_, _) => const FoodPage(),
@@ -99,8 +115,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ],
                   ),
                   GoRoute(
-                    path: 'sessions',
-                    builder: (_, _) => const SessionsPage(),
+                    path: 'members',
+                    builder: (_, _) => const FoodMembersPage(),
+                  ),
+                  GoRoute(
+                    path: 'member/:id',
+                    builder: (_, state) => MemberHistoryPage(
+                      memberId: state.pathParameters['id']!,
+                    ),
                   ),
                 ],
               ),

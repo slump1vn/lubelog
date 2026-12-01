@@ -27,8 +27,15 @@ import 'models/budget.dart' as models show Budget;
 import 'models/dashboard.dart' as models show Dashboard;
 import 'models/food_analyze_request.dart' as models show FoodAnalyzeRequest;
 import 'models/food_analyze_result.dart' as models show FoodAnalyzeResult;
+import 'models/food_member_set.dart' as models show FoodMemberSet;
+import 'models/food_members_input.dart' as models show FoodMembersInput;
 import 'models/food_read_result.dart' as models show FoodReadResult;
 import 'models/food_scan.dart' as models show FoodScan;
+import 'models/health_measurement.dart' as models show HealthMeasurement;
+import 'models/health_measurement_input.dart'
+    as models
+    show HealthMeasurementInput;
+import 'models/health_overview.dart' as models show HealthOverview;
 import 'models/manual_transaction_request.dart'
     as models
     show ManualTransactionRequest;
@@ -740,6 +747,286 @@ class ApiClient {
     return (response.data as List<Object?>)
         .map((item) => models.FoodScan.fromJson(item as Map<String, Object?>))
         .toList();
+  }
+
+  Future<models.FoodMemberSet> getFoodMembers({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/food/members",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.FoodMemberSet.fromJson(response.data as Map<String, Object?>);
+  }
+
+  Future<models.OperationResult> saveFoodMembers({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.FoodMembersInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/food/members",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.OperationResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  Future<models.HealthOverview> getHealth({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/health",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.HealthOverview.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  Future<List<models.HealthMeasurement>> listHealthMeasurements({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? memberId,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/health/measurements",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (memberId != null) "memberId": memberId,
+      },
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map(
+          (item) =>
+              models.HealthMeasurement.fromJson(item as Map<String, Object?>),
+        )
+        .toList();
+  }
+
+  Future<models.HealthOverview> addHealthMeasurement({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.HealthMeasurementInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/health/measurements",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.HealthOverview.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  Future<void> deleteHealthMeasurement({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required int id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id.toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/health/measurements/" + Uri.encodeComponent(id.toString()),
+      options: _options,
+      cancelToken: cancelToken,
+    );
   }
 
   Future<models.FoodScan> getFoodScan({

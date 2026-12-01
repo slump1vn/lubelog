@@ -8,6 +8,12 @@ class FoodLabelReading {
     this.productName,
     this.brand,
     this.barcode,
+    this.language,
+    this.productNameVi,
+    this.ingredientsVi,
+    this.descriptionVi,
+    this.onlineName,
+    this.onlineUrl,
     this.kind,
     this.basis,
     this.servingSize,
@@ -35,6 +41,22 @@ class FoodLabelReading {
         : null,
     brand: json.containsKey("brand") ? json["brand"] as String : null,
     barcode: json.containsKey("barcode") ? json["barcode"] as String : null,
+    language: json.containsKey("language") ? json["language"] as String : null,
+    productNameVi: json.containsKey("productNameVi")
+        ? json["productNameVi"] as String
+        : null,
+    ingredientsVi: json.containsKey("ingredientsVi")
+        ? json["ingredientsVi"] as String
+        : null,
+    descriptionVi: json.containsKey("descriptionVi")
+        ? json["descriptionVi"] as String
+        : null,
+    onlineName: json.containsKey("onlineName")
+        ? json["onlineName"] as String
+        : null,
+    onlineUrl: json.containsKey("onlineUrl")
+        ? json["onlineUrl"] as String
+        : null,
     kind: json.containsKey("kind") ? FoodKind.fromJson(json["kind"]) : null,
     basis: json.containsKey("basis")
         ? NutrientBasis.fromJson(json["basis"])
@@ -81,6 +103,18 @@ class FoodLabelReading {
 
   final String? barcode;
 
+  final String? language;
+
+  final String? productNameVi;
+
+  final String? ingredientsVi;
+
+  final String? descriptionVi;
+
+  final String? onlineName;
+
+  final String? onlineUrl;
+
   final FoodKind? kind;
 
   final NutrientBasis? basis;
@@ -117,6 +151,12 @@ class FoodLabelReading {
     "productName",
     "brand",
     "barcode",
+    "language",
+    "productNameVi",
+    "ingredientsVi",
+    "descriptionVi",
+    "onlineName",
+    "onlineUrl",
     "kind",
     "basis",
     "servingSize",
@@ -143,6 +183,12 @@ class FoodLabelReading {
     if (this.productName != null) "productName": this.productName,
     if (this.brand != null) "brand": this.brand,
     if (this.barcode != null) "barcode": this.barcode,
+    if (this.language != null) "language": this.language,
+    if (this.productNameVi != null) "productNameVi": this.productNameVi,
+    if (this.ingredientsVi != null) "ingredientsVi": this.ingredientsVi,
+    if (this.descriptionVi != null) "descriptionVi": this.descriptionVi,
+    if (this.onlineName != null) "onlineName": this.onlineName,
+    if (this.onlineUrl != null) "onlineUrl": this.onlineUrl,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.basis != null) "basis": this.basis?.toJson(),
     if (this.servingSize != null) "servingSize": this.servingSize,
