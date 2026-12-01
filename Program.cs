@@ -134,6 +134,7 @@ builder.Services.AddSingleton<IAiLogic, AiLogic>();
 builder.Services.AddSingleton<IBudgetLogic, BudgetLogic>();
 builder.Services.AddSingleton<ISepayLogic, SepayLogic>();
 builder.Services.AddSingleton<IReconciliationLogic, ReconciliationLogic>();
+builder.Services.AddSingleton<IFoodLookup, FoodLookup>();
 builder.Services.AddSingleton<IFoodLogic, FoodLogic>();
 builder.Services.AddSingleton<IAssistantLogic, AssistantLogic>();
 builder.Services.AddSingleton<AssistantThrottle>();

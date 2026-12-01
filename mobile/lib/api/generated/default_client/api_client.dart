@@ -27,6 +27,8 @@ import 'models/budget.dart' as models show Budget;
 import 'models/dashboard.dart' as models show Dashboard;
 import 'models/food_analyze_request.dart' as models show FoodAnalyzeRequest;
 import 'models/food_analyze_result.dart' as models show FoodAnalyzeResult;
+import 'models/food_member_set.dart' as models show FoodMemberSet;
+import 'models/food_members_input.dart' as models show FoodMembersInput;
 import 'models/food_read_result.dart' as models show FoodReadResult;
 import 'models/food_scan.dart' as models show FoodScan;
 import 'models/manual_transaction_request.dart'
@@ -740,6 +742,98 @@ class ApiClient {
     return (response.data as List<Object?>)
         .map((item) => models.FoodScan.fromJson(item as Map<String, Object?>))
         .toList();
+  }
+
+  Future<models.FoodMemberSet> getFoodMembers({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/food/members",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.FoodMemberSet.fromJson(response.data as Map<String, Object?>);
+  }
+
+  Future<models.OperationResult> saveFoodMembers({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.FoodMembersInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/food/members",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.OperationResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   Future<models.FoodScan> getFoodScan({

@@ -8,7 +8,7 @@ namespace CarCareTracker.Logic
     /// </summary>
     public static class FoodReference
     {
-        public const string Version = "2026-11-20";
+        public const string Version = "2026-12-01";
 
         public record Source(string Name, string Url);
         public static class Sources
@@ -29,6 +29,12 @@ namespace CarCareTracker.Logic
             public static readonly Source EfsaPhosphates = new("EFSA, Re-evaluation of phosphates (2019)", "https://www.efsa.europa.eu/en/efsajournal/pub/5674");
             public static readonly Source EfsaCaffeine = new("EFSA, Scientific opinion on the safety of caffeine (2015)", "https://www.efsa.europa.eu/en/efsajournal/pub/4102");
             public static readonly Source FdaBenzene = new("US FDA, Benzene in soft drinks", "https://www.fda.gov/food/environmental-contaminants-food/data-benzene-soft-drinks-and-other-beverages");
+            public static readonly Source WhoAsianBmi = new("WHO Expert Consultation, Appropriate body-mass index for Asian populations (Lancet 2004)", "https://pubmed.ncbi.nlm.nih.gov/14726171/");
+            public static readonly Source MifflinStJeor = new("Mifflin et al., A new predictive equation for resting energy expenditure (1990)", "https://pubmed.ncbi.nlm.nih.gov/2305711/");
+            public static readonly Source FaoEnergy2004 = new("FAO/WHO/UNU, Human energy requirements (2004)", "https://www.fao.org/4/y5686e/y5686e00.htm");
+            public static readonly Source EuClaims = new("EU Regulation 1924/2006 on nutrition and health claims", "https://eur-lex.europa.eu/eli/reg/2006/1924/oj");
+            public static readonly Source WcrfFastFoods = new("WCRF/AICR, Limit consumption of 'fast foods' (2018)", "https://www.wcrf.org/research-policy/evidence-for-our-recommendations/limit-fast-foods/");
+            public static readonly Source OpenFoodFacts = new("Open Food Facts", "https://world.openfoodfacts.org");
             public static readonly Source Codex = new("Codex CXG 36-1989, Class names and International Numbering System (INS)", "https://www.fao.org/fao-who-codexalimentarius/codex-texts/guidelines/en/");
         }
 
@@ -337,5 +343,44 @@ namespace CarCareTracker.Logic
             "Đồ uống có cả natri benzoat (211) và vitamin C (300): hai chất này có thể tạo một lượng nhỏ benzen khi gặp nhiệt và ánh sáng; FDA đã khảo sát và nhà sản xuất thường điều chỉnh công thức.",
             "A drink with both sodium benzoate (211) and vitamin C (300): together they can form small amounts of benzene with heat and light; the FDA has surveyed this and makers usually reformulate.",
             Sources.FdaBenzene);
+        /// <summary>BMI cut-offs for Asian adults (WHO 2004), used by the Vietnamese Ministry of Health: overweight from 23, obese from 25.</summary>
+        public const decimal BmiUnderweightBelow = 18.5m;
+        public const decimal BmiOverweightFrom = 23m;
+        public const decimal BmiObeseFrom = 25m;
+        /// <summary>Middle of each FAO/WHO/UNU 2004 physical activity level band.</summary>
+        public static readonly IReadOnlyDictionary<FoodActivity, decimal> ActivityFactor = new Dictionary<FoodActivity, decimal>
+        {
+            [FoodActivity.Light] = 1.55m,
+            [FoodActivity.Moderate] = 1.85m,
+            [FoodActivity.Vigorous] = 2.2m
+        };
+        /// <summary>Age used when a member gives no birth year.</summary>
+        public const int AssumedAge = 35;
+        /// <summary>
+        /// Personal daily limits as shares of the person's energy (WHO): total fat 30%, saturated fat 10%, free sugars 10%;
+        /// kcal per gram 9 for fat, 4 for sugars. Salt is 5 g for every adult.
+        /// </summary>
+        public const decimal FatEnergyShare = 0.30m;
+        public const decimal SaturatesEnergyShare = 0.10m;
+        public const decimal SugarsEnergyShare = 0.10m;
+        /// <summary>One portion at or above this share of a daily limit gets a caution; at or above Notice, a remark.</summary>
+        public const decimal ShareCaution = 50m;
+        public const decimal ShareNotice = 30m;
+        /// <summary>One portion at or above this share of the day's energy is about a meal.</summary>
+        public const decimal EnergyMealShare = 25m;
+        /// <summary>WCRF/AICR: energy-dense foods have more than about 225-275 kcal per 100 g; the lower end is used.</summary>
+        public const decimal EnergyDenseFrom = 225m;
+        /// <summary>EU 1924/2006: "source of fibre" from 3 g per 100 g; "source of protein" from 12% of energy.</summary>
+        public const decimal FibreSourceFrom = 3m;
+        public const decimal ProteinSourceEnergyShare = 0.12m;
+        public static readonly FoodNote FibreSourceNote = Note(FoodNoteLevel.Info,
+            "Là nguồn chất xơ (từ 3 g/100 g trở lên). Chất xơ tốt cho tiêu hóa và giúp no lâu.",
+            "A source of fibre (3 g per 100 g or more). Fibre helps digestion and keeps you full for longer.",
+            Sources.EuClaims);
+        public static readonly FoodNote ProteinSourceNote = Note(FoodNoteLevel.Info,
+            "Là nguồn chất đạm (đạm chiếm từ 12% năng lượng trở lên).",
+            "A source of protein (protein gives 12% of the energy or more).",
+            Sources.EuClaims);
+        public static FoodNote PersonalNote(FoodNoteLevel level, string vi, string en, Source source) => Note(level, vi, en, source);
     }
 }

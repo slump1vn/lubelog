@@ -10,6 +10,7 @@ namespace CarCareTracker.External.Implementations
         private ILiteDBHelper _liteDB { get; set; }
         private static string scanTable = "food_scans";
         private static string profileTable = "food_profiles";
+        private static string memberTable = "food_members";
         public FoodDataAccess(ILiteDBHelper liteDB)
         {
             _liteDB = liteDB;
@@ -79,6 +80,27 @@ namespace CarCareTracker.External.Implementations
         public bool DeleteProfile(int userId)
         {
             var deleted = _liteDB.GetLiteDB().GetCollection<FoodProfile>(profileTable).Delete(userId);
+            _liteDB.GetLiteDB().Checkpoint();
+            return deleted;
+        }
+        public FoodMemberSet? GetMembers(int householdId)
+        {
+            var set = _liteDB.GetLiteDB().GetCollection<FoodMemberSet>(memberTable).FindById(householdId);
+            if (set != null)
+            {
+                set.UpdatedAtUtc = set.UpdatedAtUtc.ToUniversalTime();
+            }
+            return set;
+        }
+        public bool SaveMembers(FoodMemberSet members)
+        {
+            _liteDB.GetLiteDB().GetCollection<FoodMemberSet>(memberTable).Upsert(members.Id, members);
+            _liteDB.GetLiteDB().Checkpoint();
+            return true;
+        }
+        public bool DeleteMembers(int householdId)
+        {
+            var deleted = _liteDB.GetLiteDB().GetCollection<FoodMemberSet>(memberTable).Delete(householdId);
             _liteDB.GetLiteDB().Checkpoint();
             return deleted;
         }

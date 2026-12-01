@@ -22,6 +22,10 @@ namespace CarCareTracker.Logic
         FoodProfile GetProfile(int userId);
         bool SaveProfile(int userId, IEnumerable<string>? allergens);
         bool DeleteProfile(int userId);
+        /// <summary>The household's body measurements for personal advice (shared by the household, never sent to the AI).</summary>
+        FoodMemberSet GetMembers(int userId);
+        /// <summary>Replaces the household's members; an empty list deletes the record.</summary>
+        OperationResponse SaveMembers(int userId, string userName, IEnumerable<FoodMember>? members);
     }
     public class FoodLogic : IFoodLogic
     {
@@ -31,9 +35,11 @@ namespace CarCareTracker.Logic
         private readonly IFoodDataAccess _foodData;
         private readonly IBudgetLogic _budgetLogic;
         private readonly IBankTransactionDataAccess _transactionData;
+        private readonly IFoodLookup _foodLookup;
         private readonly ILogger<FoodLogic> _logger;
-        public FoodLogic(IAiLogic aiLogic, IFoodDataAccess foodData, IBudgetLogic budgetLogic, IBankTransactionDataAccess transactionData, ILogger<FoodLogic> logger)
+        public FoodLogic(IAiLogic aiLogic, IFoodDataAccess foodData, IBudgetLogic budgetLogic, IBankTransactionDataAccess transactionData, IFoodLookup foodLookup, ILogger<FoodLogic> logger)
         {
+            _foodLookup = foodLookup;
             _aiLogic = aiLogic;
             _foodData = foodData;
             _budgetLogic = budgetLogic;
@@ -49,6 +55,9 @@ namespace CarCareTracker.Logic
             public string product_name { get; set; } = string.Empty;
             public string brand { get; set; } = string.Empty;
             public string barcode { get; set; } = string.Empty;
+            public string language { get; set; } = string.Empty;
+            public string product_name_vi { get; set; } = string.Empty;
+            public string description_vi { get; set; } = string.Empty;
             public string basis { get; set; } = "per_100";
             public decimal serving_size { get; set; } = -1;
             public decimal net_quantity { get; set; } = -1;
@@ -64,12 +73,13 @@ namespace CarCareTracker.Logic
             public decimal salt { get; set; } = -1;
             public decimal sodium_mg { get; set; } = -1;
             public string ingredients { get; set; } = string.Empty;
+            public string ingredients_vi { get; set; } = string.Empty;
             public List<string> uncertain { get; set; } = new List<string>();
         }
         public static string BuildPrompt()
         {
             var prompt = new StringBuilder();
-            prompt.AppendLine("Bạn đọc ảnh nhãn thực phẩm đóng gói (tiếng Việt hoặc tiếng Anh) và trả về JSON đúng schema. Không thêm chữ nào ngoài JSON. Bạn chỉ chép lại những gì in trên nhãn, không đánh giá, không đoán.");
+            prompt.AppendLine("Bạn đọc ảnh nhãn thực phẩm đóng gói (tiếng Việt, tiếng Anh hoặc tiếng nước ngoài khác như Nhật, Hàn, Trung, Thái) và trả về JSON đúng schema. Không thêm chữ nào ngoài JSON. Bạn chỉ chép lại những gì in trên nhãn, không đánh giá, không đoán.");
             prompt.AppendLine("kind: food (đồ ăn), drink (đồ uống, nhãn tính theo ml), not_food_label (ảnh không phải nhãn thực phẩm hoặc không đọc được).");
             prompt.AppendLine("Mọi trường số: số thập phân dùng dấu chấm (1,5 g = 1.5). Trường nào không có trên ảnh hoặc không đọc được thì để -1. Không được đoán.");
             prompt.AppendLine("Bảng thành phần dinh dưỡng (Nutrition Facts / Giá trị dinh dưỡng):");
@@ -81,6 +91,9 @@ namespace CarCareTracker.Logic
             prompt.AppendLine("- salt = muối bằng gam, chỉ khi nhãn ghi \"muối\"/\"salt\". sodium_mg = natri (sodium) bằng mg; nhãn ghi natri bằng g thì nhân 1000.");
             prompt.AppendLine("ingredients = chép nguyên văn danh sách thành phần, kể cả mã phụ gia (INS, E), phần trăm, câu \"có thể chứa\"/\"may contain\" và thông tin cảnh báo dị ứng. Chuỗi rỗng nếu ảnh không có.");
             prompt.AppendLine("product_name = tên sản phẩm; brand = nhãn hiệu; barcode = dãy số dưới mã vạch nếu đọc rõ, chuỗi rỗng nếu không.");
+            prompt.AppendLine("language = mã ngôn ngữ ISO 639-1 của phần chữ chính trên nhãn: vi, en, ja, ko, zh, th, fr, de...");
+            prompt.AppendLine("Nếu language khác vi thì dịch sang tiếng Việt tự nhiên, chính xác, không thêm thông tin: product_name_vi = tên sản phẩm dịch nghĩa (giữ nguyên tên thương hiệu); ingredients_vi = bản dịch đầy đủ danh sách thành phần, giữ nguyên mã phụ gia, phần trăm và câu cảnh báo dị ứng; description_vi = tóm tắt bằng tiếng Việt các chữ còn lại trên nhãn (loại sản phẩm, cách dùng, cách bảo quản, cảnh báo, nơi sản xuất), tối đa 5 câu. Nếu language = vi thì ba trường này để chuỗi rỗng.");
+            prompt.AppendLine("product_name và ingredients luôn chép nguyên văn theo chữ gốc trên nhãn, không dịch.");
             prompt.AppendLine("uncertain = danh sách tên trường (vd. \"sugars\", \"sodium_mg\") mà chữ trên ảnh mờ, bị che hoặc bạn không chắc.");
             return prompt.ToString();
         }
@@ -95,6 +108,9 @@ namespace CarCareTracker.Logic
                 ["product_name"] = Text(),
                 ["brand"] = Text(),
                 ["barcode"] = Text(),
+                ["language"] = Text(),
+                ["product_name_vi"] = Text(),
+                ["description_vi"] = Text(),
                 ["basis"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("per_100", "per_serving") }
             };
             foreach (var name in numbers)
@@ -102,13 +118,15 @@ namespace CarCareTracker.Logic
                 properties[name] = Num();
             }
             properties["ingredients"] = Text();
+            properties["ingredients_vi"] = Text();
             properties["uncertain"] = new JsonObject { ["type"] = "array", ["items"] = Text() };
-            var required = new JsonArray("kind", "product_name", "brand", "barcode", "basis");
+            var required = new JsonArray("kind", "product_name", "brand", "barcode", "language", "product_name_vi", "description_vi", "basis");
             foreach (var name in numbers)
             {
                 required.Add(name);
             }
             required.Add("ingredients");
+            required.Add("ingredients_vi");
             required.Add("uncertain");
             return new JsonObject { ["type"] = "object", ["properties"] = properties, ["required"] = required };
         }
@@ -120,7 +138,8 @@ namespace CarCareTracker.Logic
             ["fat"] = nameof(FoodLabelReading.Fat), ["saturated_fat"] = nameof(FoodLabelReading.SaturatedFat), ["trans_fat"] = nameof(FoodLabelReading.TransFat),
             ["carbohydrate"] = nameof(FoodLabelReading.Carbohydrate), ["sugars"] = nameof(FoodLabelReading.Sugars), ["fibre"] = nameof(FoodLabelReading.Fibre),
             ["protein"] = nameof(FoodLabelReading.Protein), ["salt"] = nameof(FoodLabelReading.Salt), ["sodium_mg"] = nameof(FoodLabelReading.SodiumMg),
-            ["ingredients"] = nameof(FoodLabelReading.Ingredients)
+            ["ingredients"] = nameof(FoodLabelReading.Ingredients),
+            ["product_name_vi"] = nameof(FoodLabelReading.ProductNameVi), ["ingredients_vi"] = nameof(FoodLabelReading.IngredientsVi)
         };
         private static decimal? Known(decimal value) => value >= 0 ? value : null;
         private static int NutrientCount(ModelLabel label) => new[] { label.energy_kcal, label.energy_kj, label.fat, label.saturated_fat, label.carbohydrate, label.sugars, label.protein, label.salt, label.sodium_mg }.Count(x => x >= 0);
@@ -141,6 +160,10 @@ namespace CarCareTracker.Logic
             reading.ProductName = usable.Select(x => x.product_name).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? string.Empty;
             reading.Brand = usable.Select(x => x.brand).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? string.Empty;
             reading.Barcode = usable.Select(x => x.barcode).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? string.Empty;
+            //the language of the photo with the most text (usually the ingredient side) wins.
+            reading.Language = usable.Where(x => !string.IsNullOrWhiteSpace(x.language)).OrderByDescending(x => (x.ingredients ?? string.Empty).Length).Select(x => x.language.Trim().ToLowerInvariant()).FirstOrDefault() ?? string.Empty;
+            reading.ProductNameVi = usable.Select(x => x.product_name_vi).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? string.Empty;
+            reading.DescriptionVi = string.Join(" ", usable.Select(x => (x.description_vi ?? string.Empty).Trim()).Where(x => x.Length > 0).Distinct());
             reading.Kind = usable.Any(x => x.kind == "drink") ? FoodKind.Drink : FoodKind.Food;
             reading.Basis = table.basis == "per_serving" ? NutrientBasis.PerServing : NutrientBasis.Per100;
             reading.ServingSize = Known(table.serving_size) ?? usable.Select(x => Known(x.serving_size)).FirstOrDefault(x => x.HasValue);
@@ -156,6 +179,13 @@ namespace CarCareTracker.Logic
             reading.Salt = Known(table.salt);
             reading.SodiumMg = Known(table.sodium_mg);
             reading.Ingredients = string.Join("\n", usable.Select(x => (x.ingredients ?? string.Empty).Trim()).Where(x => x.Length > 0).Distinct());
+            reading.IngredientsVi = string.Join("\n", usable.Select(x => (x.ingredients_vi ?? string.Empty).Trim()).Where(x => x.Length > 0).Distinct());
+            if (reading.Language == "vi")
+            {
+                reading.ProductNameVi = string.Empty;
+                reading.IngredientsVi = string.Empty;
+                reading.DescriptionVi = string.Empty;
+            }
             reading.Uncertain = usable.SelectMany(x => x.uncertain ?? new List<string>())
                 .Select(x => UncertainNames.TryGetValue(x.Trim().ToLowerInvariant(), out var name) ? name : string.Empty)
                 .Where(x => x.Length > 0).Distinct().ToList();
@@ -193,17 +223,29 @@ namespace CarCareTracker.Logic
             {
                 return new FoodReadResult { Message = "This does not look like a food label. Try a closer, sharper photo of the nutrition table or the ingredient list" };
             }
-            return new FoodReadResult { Success = true, Reading = reading };
+            if (FoodLabelRules.IsForeign(reading))
+            {
+                var online = await _foodLookup.Find(reading);
+                if (online != null)
+                {
+                    reading.OnlineName = online.Name;
+                    reading.OnlineUrl = online.Url;
+                }
+            }
+            return new FoodReadResult { Success = true, Reading = FoodLabelRules.Clean(reading) };
         }
 
         private List<string> ProfileAllergens(int userId) => _foodData.GetProfile(userId)?.Allergens ?? new List<string>();
-        /// <summary>The allergy marks belong to whoever is looking, so they are set at read time and never stored.</summary>
-        private FoodScan WithProfile(FoodScan scan, List<string> allergens)
+        private static int CurrentYear => (DateTime.UtcNow + SepayRules.VietnamOffset).Year;
+        private List<FoodMember> Members(int userId) => _foodData.GetMembers(_budgetLogic.GetHouseholdId(userId))?.Members ?? new List<FoodMember>();
+        /// <summary>The allergy marks belong to whoever is looking and the personal advice to the current measurements, so both are set at read time and never stored.</summary>
+        private FoodScan WithProfile(FoodScan scan, List<string> allergens, List<FoodMember> members)
         {
             foreach (var allergen in scan.Analysis.Allergens)
             {
                 allergen.InProfile = allergens.Contains(allergen.Group);
             }
+            scan.Analysis.Personal = FoodHealthRules.Advise(scan.Reading, scan.Analysis, members, CurrentYear);
             return scan;
         }
         public FoodAnalyzeResult Analyze(int userId, string userName, FoodLabelReading reading, bool save)
@@ -230,17 +272,19 @@ namespace CarCareTracker.Logic
                 }
             }
             result.Analysis = FoodLabelRules.Analyze(cleaned, ProfileAllergens(userId));
+            result.Analysis.Personal = FoodHealthRules.Advise(cleaned, result.Analysis, Members(userId), CurrentYear);
             return result;
         }
         public FoodScan? GetScan(int userId, int scanId)
         {
             var scan = _foodData.GetScan(_budgetLogic.GetHouseholdId(userId), scanId);
-            return scan == null ? null : WithProfile(scan, ProfileAllergens(userId));
+            return scan == null ? null : WithProfile(scan, ProfileAllergens(userId), Members(userId));
         }
         public List<FoodScan> GetHistory(int userId, int limit = 30)
         {
             var allergens = ProfileAllergens(userId);
-            return _foodData.GetScans(_budgetLogic.GetHouseholdId(userId), Math.Clamp(limit, 1, 200)).Select(x => WithProfile(x, allergens)).ToList();
+            var members = Members(userId);
+            return _foodData.GetScans(_budgetLogic.GetHouseholdId(userId), Math.Clamp(limit, 1, 200)).Select(x => WithProfile(x, allergens, members)).ToList();
         }
         public bool DeleteScan(int userId, int scanId)
         {
@@ -308,6 +352,28 @@ namespace CarCareTracker.Logic
         {
             _foodData.DeleteProfile(userId);
             return true;
+        }
+        public FoodMemberSet GetMembers(int userId)
+        {
+            var householdId = _budgetLogic.GetHouseholdId(userId);
+            return _foodData.GetMembers(householdId) ?? new FoodMemberSet { Id = householdId };
+        }
+        public OperationResponse SaveMembers(int userId, string userName, IEnumerable<FoodMember>? members)
+        {
+            var cleaned = FoodHealthRules.CleanMembers(members, CurrentYear);
+            if (cleaned == null)
+            {
+                return OperationResponse.Failed("Check the name, height (100-230 cm), weight (25-300 kg) and birth year (adults only)");
+            }
+            var householdId = _budgetLogic.GetHouseholdId(userId);
+            if (!cleaned.Any())
+            {
+                //no members is no record: nothing about anyone's body is kept.
+                _foodData.DeleteMembers(householdId);
+                return OperationResponse.Succeed("Health details removed");
+            }
+            var saved = _foodData.SaveMembers(new FoodMemberSet { Id = householdId, Members = cleaned, UpdatedAtUtc = DateTime.UtcNow, UpdatedBy = userName ?? string.Empty });
+            return saved ? OperationResponse.Succeed("Health details saved") : OperationResponse.Failed();
         }
     }
 }

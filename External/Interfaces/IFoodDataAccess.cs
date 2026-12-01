@@ -2,7 +2,7 @@ using CarCareTracker.Models;
 
 namespace CarCareTracker.External.Interfaces
 {
-    /// <summary>Food label scans (shared by the household) and allergy profiles (one per user, private).</summary>
+    /// <summary>Food label scans (shared by the household) and allergy profiles (one per user, private) and the members' body measurements (one record per household).</summary>
     public interface IFoodDataAccess
     {
         /// <summary>Stores a new scan and returns its id; 0 on failure.</summary>
@@ -15,5 +15,9 @@ namespace CarCareTracker.External.Interfaces
         FoodProfile? GetProfile(int userId);
         bool SaveProfile(FoodProfile profile);
         bool DeleteProfile(int userId);
+        /// <summary>Body measurements for personal advice, one record per household.</summary>
+        FoodMemberSet? GetMembers(int householdId);
+        bool SaveMembers(FoodMemberSet members);
+        bool DeleteMembers(int householdId);
     }
 }

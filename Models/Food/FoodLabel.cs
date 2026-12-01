@@ -39,6 +39,18 @@ namespace CarCareTracker.Models
         public string ProductName { get; set; } = string.Empty;
         public string Brand { get; set; } = string.Empty;
         public string Barcode { get; set; } = string.Empty;
+        /// <summary>Main language of the label text, ISO 639-1 ("vi", "en", "ja", "ko", "zh"...); empty when unknown.</summary>
+        public string Language { get; set; } = string.Empty;
+        /// <summary>Vietnamese translation of the product name; empty when the label is already Vietnamese.</summary>
+        public string ProductNameVi { get; set; } = string.Empty;
+        /// <summary>Vietnamese translation of the ingredient list; empty when the label is already Vietnamese.</summary>
+        public string IngredientsVi { get; set; } = string.Empty;
+        /// <summary>Vietnamese summary of the other printed text: product type, directions, storage, warnings.</summary>
+        public string DescriptionVi { get; set; } = string.Empty;
+        /// <summary>The product's name as found online (Open Food Facts), for labels in neither Vietnamese nor English.</summary>
+        public string OnlineName { get; set; } = string.Empty;
+        /// <summary>Page of the product that gave OnlineName.</summary>
+        public string OnlineUrl { get; set; } = string.Empty;
         public FoodKind Kind { get; set; }
         public NutrientBasis Basis { get; set; }
         /// <summary>One serving in g (food) or ml (drink).</summary>
@@ -121,6 +133,8 @@ namespace CarCareTracker.Models
         public List<FoodNote> Flags { get; set; } = new List<FoodNote>();
         /// <summary>Numbers that do not add up; message keys to translate.</summary>
         public List<string> Issues { get; set; } = new List<string>();
+        /// <summary>Advice for each household member. Computed when shown, never stored with a scan.</summary>
+        public List<FoodMemberAdvice> Personal { get; set; } = new List<FoodMemberAdvice>();
         public int RedCount => Ratings.Count(x => x.Light == FoodLight.Red);
         public int AmberCount => Ratings.Count(x => x.Light == FoodLight.Amber);
         public int GreenCount => Ratings.Count(x => x.Light == FoodLight.Green);
@@ -151,6 +165,81 @@ namespace CarCareTracker.Models
         /// <summary>Allergen group keys from FoodReference.Allergens.</summary>
         public List<string> Allergens { get; set; } = new List<string>();
         public DateTime UpdatedAtUtc { get; set; }
+    }
+    [JsonConverter(typeof(JsonStringEnumConverter<FoodSex>))]
+    public enum FoodSex
+    {
+        Male = 0,
+        Female = 1
+    }
+    /// <summary>Physical activity level, as the FAO/WHO/UNU 2004 lifestyle categories.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<FoodActivity>))]
+    public enum FoodActivity
+    {
+        /// <summary>Sedentary or light: desk work, little exercise (PAL 1.40-1.69).</summary>
+        Light = 0,
+        /// <summary>Active or moderate: on your feet, or an hour of exercise most days (PAL 1.70-1.99).</summary>
+        Moderate = 1,
+        /// <summary>Vigorous: heavy work or hard training every day (PAL 2.00-2.40).</summary>
+        Vigorous = 2
+    }
+    /// <summary>
+    /// One household member's body measurements, for personal advice on scans. Health data: shared within the
+    /// household only, entered by the members themselves, deletable, never sent to the AI.
+    /// </summary>
+    public class FoodMember
+    {
+        /// <summary>What the household calls this person, e.g. "Chồng".</summary>
+        public string Name { get; set; } = string.Empty;
+        public FoodSex Sex { get; set; }
+        /// <summary>Null when not given; advice then assumes 35 years and says so.</summary>
+        public int? BirthYear { get; set; }
+        public decimal HeightCm { get; set; }
+        public decimal WeightKg { get; set; }
+        public FoodActivity Activity { get; set; }
+    }
+    /// <summary>The household's members for personal advice, kept as one record per household.</summary>
+    public class FoodMemberSet
+    {
+        /// <summary>The household id.</summary>
+        public int Id { get; set; }
+        public List<FoodMember> Members { get; set; } = new List<FoodMember>();
+        public DateTime UpdatedAtUtc { get; set; }
+        public string UpdatedBy { get; set; } = string.Empty;
+    }
+    public class FoodMembersInput
+    {
+        public List<FoodMember> Members { get; set; } = new List<FoodMember>();
+    }
+    /// <summary>What one portion means for one person's daily limit of a nutrient.</summary>
+    public class FoodLimitShare
+    {
+        /// <summary>"energy", "fat", "saturates", "sugars" or "salt".</summary>
+        public string Nutrient { get; set; } = string.Empty;
+        /// <summary>Amount in one portion: kcal for energy, grams otherwise.</summary>
+        public decimal Amount { get; set; }
+        /// <summary>The person's daily need (energy) or upper limit (others).</summary>
+        public decimal DailyLimit { get; set; }
+        public decimal Percent { get; set; }
+    }
+    public class FoodMemberAdvice
+    {
+        public string Name { get; set; } = string.Empty;
+        public decimal Bmi { get; set; }
+        /// <summary>"underweight", "normal", "overweight" or "obese", by the WHO cut-offs for Asian adults.</summary>
+        public string BmiClass { get; set; } = string.Empty;
+        /// <summary>Estimated daily energy need to keep the current weight (Mifflin-St Jeor x activity).</summary>
+        public decimal EnergyNeedKcal { get; set; }
+        /// <summary>True when no birth year was given and 35 years was used.</summary>
+        public bool AgeAssumed { get; set; }
+        /// <summary>The portion the shares are for, in g or ml: the serving, else 100.</summary>
+        public decimal PortionSize { get; set; }
+        /// <summary>True when the label gives no serving size and the shares are per 100 g/ml.</summary>
+        public bool PortionIs100 { get; set; }
+        public List<FoodLimitShare> Shares { get; set; } = new List<FoodLimitShare>();
+        /// <summary>Portions a day before the first limit is reached, counting this product alone; null without data.</summary>
+        public decimal? MaxPortionsPerDay { get; set; }
+        public List<FoodNote> Notes { get; set; } = new List<FoodNote>();
     }
     public class FoodAnalyzeRequest
     {
@@ -194,6 +283,7 @@ namespace CarCareTracker.Models
         public bool ModelConfigured { get; set; }
         public List<FoodScan> History { get; set; } = new List<FoodScan>();
         public FoodProfile Profile { get; set; } = new FoodProfile();
+        public List<FoodMember> Members { get; set; } = new List<FoodMember>();
     }
     public class FoodResultViewModel
     {

@@ -7,6 +7,7 @@ import '../features/home/home_shell.dart';
 import '../features/home/more_page.dart';
 import '../features/budget/budget_edit_page.dart';
 import '../features/budget/budget_page.dart';
+import '../features/food/food_members_page.dart';
 import '../features/food/food_page.dart';
 import '../features/receipt/receipt_page.dart';
 import '../features/reconciliation/reconciliation_page.dart';
@@ -95,6 +96,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'history',
                         builder: (_, _) => const FoodHistoryPage(),
+                      ),
+                      GoRoute(
+                        path: 'members',
+                        builder: (_, _) => const FoodMembersPage(),
                       ),
                     ],
                   ),

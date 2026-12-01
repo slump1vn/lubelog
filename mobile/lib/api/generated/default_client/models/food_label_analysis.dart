@@ -2,6 +2,7 @@
 
 import 'additive_finding.dart';
 import 'allergen_finding.dart';
+import 'food_member_advice.dart';
 import 'food_note.dart';
 import 'nutrient_rating.dart';
 
@@ -16,6 +17,7 @@ class FoodLabelAnalysis {
     this.allergens,
     this.flags,
     this.issues,
+    this.personal,
     this.redCount,
     this.amberCount,
     this.greenCount,
@@ -72,6 +74,14 @@ class FoodLabelAnalysis {
                   .map((item) => item as String)
                   .toList()
             : null,
+        personal: json.containsKey("personal")
+            ? (json["personal"] as List<Object?>)
+                  .map(
+                    (item) =>
+                        FoodMemberAdvice.fromJson(item as Map<String, Object?>),
+                  )
+                  .toList()
+            : null,
         redCount: json.containsKey("redCount") ? json["redCount"] as int : null,
         amberCount: json.containsKey("amberCount")
             ? json["amberCount"] as int
@@ -103,6 +113,8 @@ class FoodLabelAnalysis {
 
   final List<String>? issues;
 
+  final List<FoodMemberAdvice>? personal;
+
   final int? redCount;
 
   final int? amberCount;
@@ -119,6 +131,7 @@ class FoodLabelAnalysis {
     "allergens",
     "flags",
     "issues",
+    "personal",
     "redCount",
     "amberCount",
     "greenCount",
@@ -145,6 +158,8 @@ class FoodLabelAnalysis {
       "flags": this.flags?.map((item) => item.toJson()).toList(),
     if (this.issues != null)
       "issues": this.issues?.map((item) => item).toList(),
+    if (this.personal != null)
+      "personal": this.personal?.map((item) => item.toJson()).toList(),
     if (this.redCount != null) "redCount": this.redCount,
     if (this.amberCount != null) "amberCount": this.amberCount,
     if (this.greenCount != null) "greenCount": this.greenCount,

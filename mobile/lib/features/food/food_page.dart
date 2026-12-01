@@ -101,6 +101,12 @@ class _FoodPageState extends ConsumerState<FoodPage> {
         )
         ..['ingredients'] = TextEditingController(
           text: '${json['ingredients'] ?? ''}',
+        )
+        ..['productNameVi'] = TextEditingController(
+          text: '${json['productNameVi'] ?? ''}',
+        )
+        ..['ingredientsVi'] = TextEditingController(
+          text: '${json['ingredientsVi'] ?? ''}',
         );
       for (final (key, _) in _numbers) {
         final v = json[key];
@@ -120,6 +126,8 @@ class _FoodPageState extends ConsumerState<FoodPage> {
     final json = Map<String, Object?>.of(_reading!);
     json['productName'] = _controllers['productName']!.text.trim();
     json['ingredients'] = _controllers['ingredients']!.text.trim();
+    json['productNameVi'] = _controllers['productNameVi']!.text.trim();
+    json['ingredientsVi'] = _controllers['ingredientsVi']!.text.trim();
     for (final (key, _) in _numbers) {
       final text = _controllers[key]!.text.trim().replaceAll(',', '.');
       json[key] = text.isEmpty ? null : num.tryParse(text);
@@ -173,6 +181,12 @@ class _FoodPageState extends ConsumerState<FoodPage> {
       appBar: AppBar(
         title: const Text('Nhãn thực phẩm'),
         actions: [
+          IconButton(
+            key: const Key('food-members'),
+            tooltip: 'Sức khỏe gia đình',
+            onPressed: () => context.push('/more/food/members'),
+            icon: const Icon(Icons.people_outline),
+          ),
           IconButton(
             key: const Key('food-history'),
             tooltip: 'Đã quét',
@@ -287,6 +301,12 @@ class _FoodPageState extends ConsumerState<FoodPage> {
       for (final u in (_reading!['uncertain'] as List?) ?? const []) '$u',
     };
     final perServing = _reading!['basis'] == 'PerServing';
+    final language = '${_reading!['language'] ?? ''}';
+    final translated =
+        (language.isNotEmpty && language != 'vi') ||
+        _controllers['productNameVi']!.text.isNotEmpty ||
+        _controllers['ingredientsVi']!.text.isNotEmpty;
+    final onlineName = '${_reading!['onlineName'] ?? ''}';
     InputDecoration deco(String key, String label) => InputDecoration(
       labelText: label,
       border: const OutlineInputBorder(),
@@ -306,6 +326,22 @@ class _FoodPageState extends ConsumerState<FoodPage> {
         controller: _controllers['productName'],
         decoration: deco('productName', 'Tên sản phẩm'),
       ),
+      if (translated) ...[
+        const SizedBox(height: 8),
+        TextField(
+          key: const Key('food-productNameVi'),
+          controller: _controllers['productNameVi'],
+          decoration: deco('productNameVi', 'Tên tiếng Việt (AI dịch)'),
+        ),
+      ],
+      if (onlineName.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            'Tên tìm được trên Open Food Facts: $onlineName',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
       const SizedBox(height: 8),
       SegmentedButton<bool>(
         segments: const [
@@ -334,6 +370,15 @@ class _FoodPageState extends ConsumerState<FoodPage> {
         maxLines: 8,
         decoration: deco('ingredients', 'Thành phần'),
       ),
+      if (translated) ...[
+        const SizedBox(height: 8),
+        TextField(
+          controller: _controllers['ingredientsVi'],
+          minLines: 2,
+          maxLines: 8,
+          decoration: deco('ingredientsVi', 'Thành phần tiếng Việt (AI dịch)'),
+        ),
+      ],
       const SizedBox(height: 12),
       // Stacked, so large text sizes still fit.
       FilledButton(

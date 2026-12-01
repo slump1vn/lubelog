@@ -227,7 +227,14 @@ void main() {
               'success': true,
               'message': '',
               'reading': {
-                'productName': 'Bánh quy',
+                'productName': 'チョコクッキー',
+                'language': 'ja',
+                'productNameVi': 'Bánh quy sô-cô-la',
+                'ingredientsVi': 'Bột mì, đường, E322',
+                'descriptionVi': 'Bảo quản nơi khô mát.',
+                'onlineName': 'Choco Cookie (Meiji)',
+                'onlineUrl':
+                    'https://world.openfoodfacts.org/product/4902777000000',
                 'kind': 'Food',
                 'basis': 'Per100',
                 'fat': 22,
@@ -276,6 +283,35 @@ void main() {
                 ],
                 'flags': <Object?>[],
                 'issues': <Object?>[],
+                'personal': [
+                  {
+                    'name': 'Chồng',
+                    'bmi': 23.8,
+                    'bmiClass': 'overweight',
+                    'energyNeedKcal': 2540,
+                    'ageAssumed': true,
+                    'portionSize': 100,
+                    'portionIs100': true,
+                    'shares': [
+                      {
+                        'nutrient': 'sugars',
+                        'amount': 30,
+                        'dailyLimit': 64,
+                        'percent': 47,
+                      },
+                    ],
+                    'maxPortionsPerDay': 2.1,
+                    'notes': [
+                      {
+                        'level': 'Caution',
+                        'textVi': 'Thực phẩm giàu năng lượng.',
+                        'textEn': 'Energy-dense.',
+                        'sourceName': 'WCRF',
+                        'sourceUrl': 'https://www.wcrf.org',
+                      },
+                    ],
+                  },
+                ],
                 'redCount': 1,
                 'amberCount': 0,
                 'greenCount': 0,
@@ -284,6 +320,16 @@ void main() {
           );
         case ('DELETE', '/api/v1/me/sessions/8'):
           return (status: 204, body: null);
+        case ('GET', '/api/v1/food/members'):
+          return (
+            status: 200,
+            body: {'id': -1, 'members': <Object?>[], 'updatedBy': ''},
+          );
+        case ('PUT', '/api/v1/food/members'):
+          return (
+            status: 200,
+            body: {'success': true, 'message': 'Health details saved'},
+          );
       }
       return (status: 404, body: null);
     });
@@ -554,8 +600,52 @@ void main() {
     expect(sent['save'], true);
     expect((sent['reading']! as Map)['salt'], 1.2);
     expect(find.text('Kết quả'), findsOneWidget);
+    expect(find.text('Bánh quy sô-cô-la'), findsOneWidget);
+    expect(find.text('Tên trên nhãn: チョコクッキー'), findsOneWidget);
     expect(find.text('Đường: Cao'), findsOneWidget);
     expect(find.text('Ngũ cốc chứa gluten'), findsOneWidget);
+    expect(find.byKey(const ValueKey('person-Chồng')), findsOneWidget);
+    expect(find.text('⚠ Thực phẩm giàu năng lượng. (WCRF)'), findsOneWidget);
+    expect(
+      (sent['reading']! as Map)['productNameVi'],
+      'Bánh quy sô-cô-la',
+      reason: 'the translation is sent back for the history',
+    );
+  });
+
+  testWidgets('the family health details are saved for personal advice', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 6000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await openMore(tester, 'more-food');
+    await tester.tap(find.byKey(const Key('food-members')));
+    await tester.pumpAndSettle();
+    expect(find.text('Chồng'), findsOneWidget);
+    expect(find.text('Vợ'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('member-0-height')), '174');
+    await tester.enterText(find.byKey(const Key('member-0-weight')), '72');
+    await tester.enterText(find.byKey(const Key('member-1-height')), '156,5');
+    await tester.enterText(find.byKey(const Key('member-1-weight')), '52');
+    await tester.tap(find.byKey(const Key('members-save')));
+    await tester.pumpAndSettle();
+    final sent = jsonDecode(
+      server.requests
+          .lastWhere(
+            (r) =>
+                r.options.path.endsWith('food/members') &&
+                r.options.method == 'PUT',
+          )
+          .body,
+    ) as Map<String, Object?>;
+    final members = sent['members']! as List;
+    expect(members, hasLength(2));
+    expect((members[0] as Map)['name'], 'Chồng');
+    expect((members[0] as Map)['sex'], 'Male');
+    expect((members[1] as Map)['sex'], 'Female');
+    expect((members[1] as Map)['heightCm'], 156.5);
+    expect(find.text('Đã lưu thông tin sức khỏe.'), findsOneWidget);
   });
 
   test('issue codes become Vietnamese, with amounts formatted', () {

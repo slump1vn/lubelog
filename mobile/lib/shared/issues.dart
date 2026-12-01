@@ -99,6 +99,9 @@ const _byMessage = <String, String>{
   'Salt and sodium do not match (salt = sodium × 2.5)':
       'Muối và natri không khớp (muối = natri × 2,5).',
   'The serving is larger than the pack': 'Khẩu phần lớn hơn cả gói.',
+  'Check the name, height (100-230 cm), weight (25-300 kg) and birth year (adults only)': 'Kiểm tra lại tên, chiều cao (100-230 cm), cân nặng (25-300 kg) và năm sinh (chỉ người lớn).',
+  'Health details saved': 'Đã lưu thông tin sức khỏe.',
+  'Health details removed': 'Đã xóa thông tin sức khỏe.',
 };
 
 final _digits = RegExp(r'^-?\d{4,}$');

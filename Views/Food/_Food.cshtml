@@ -89,7 +89,25 @@
                             <label class="form-label small mb-0" for="foodIngredients">@T("Ingredients")</label>
                             <textarea class="form-control form-control-sm" id="foodIngredients" data-field="Ingredients" rows="4" maxlength="4000"></textarea>
                         </div>
+                        <div class="col-12 food-translation">
+                            <label class="form-label small mb-0" for="foodProductNameVi">@T("Product name in Vietnamese")</label>
+                            <input type="text" class="form-control form-control-sm" id="foodProductNameVi" data-field="ProductNameVi" maxlength="160">
+                        </div>
+                        <div class="col-12 food-translation">
+                            <label class="form-label small mb-0" for="foodIngredientsVi">@T("Ingredients in Vietnamese")</label>
+                            <textarea class="form-control form-control-sm" id="foodIngredientsVi" data-field="IngredientsVi" rows="3" maxlength="4000"></textarea>
+                        </div>
+                        <div class="col-12 food-translation">
+                            <label class="form-label small mb-0" for="foodDescriptionVi">@T("Other label text in Vietnamese")</label>
+                            <textarea class="form-control form-control-sm" id="foodDescriptionVi" data-field="DescriptionVi" rows="2" maxlength="1500"></textarea>
+                        </div>
+                        <div class="col-12 small text-muted food-online d-none">
+                            <i class="bi bi-globe me-1"></i>@T("Name found on Open Food Facts"): <a href="#" target="_blank" rel="noopener" id="foodOnlineLink"></a>
+                        </div>
                         <input type="hidden" id="foodBarcode" data-field="Barcode">
+                        <input type="hidden" id="foodLanguage" data-field="Language">
+                        <input type="hidden" id="foodOnlineName" data-field="OnlineName">
+                        <input type="hidden" id="foodOnlineUrl" data-field="OnlineUrl">
                     </div>
                     <div class="form-check mt-2">
                         <input class="form-check-input" type="checkbox" id="foodSave" checked>
@@ -109,6 +127,54 @@
             <div class="card-header"><i class="bi bi-clock-history me-1"></i>@T("Scan history")</div>
             <div class="card-body p-0" id="foodHistory">
                 <partial name="_FoodHistory" model="Model.History" />
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-people me-1"></i>@T("Family health details")</div>
+            <div class="card-body">
+                <p class="small text-muted">@T("Optional. With height and weight, each scan shows what one serving means for each person: BMI, daily energy need and their own daily limits. Shared within the family, kept on the home server, never sent to the AI. Remove every row and save to delete them.")</p>
+                <div id="foodMembers">
+                    @for (int i = 0; i < Math.Max(2, Model.Members.Count); i++)
+                    {
+                        var member = i < Model.Members.Count ? Model.Members[i] : null;
+                        <div class="row g-1 mb-2 food-member border-bottom pb-2">
+                            <div class="col-6 col-md-4">
+                                <input type="text" class="form-control form-control-sm" data-member="Name" maxlength="40" placeholder="@(i == 0 ? T("Husband") : i == 1 ? T("Wife") : T("Name"))" aria-label="@T("Name")" value="@(member?.Name)">
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <select class="form-select form-select-sm" data-member="Sex" aria-label="@T("Sex")">
+                                    <option value="Male" selected="@((member?.Sex ?? (i == 1 ? FoodSex.Female : FoodSex.Male)) == FoodSex.Male)">@T("Male")</option>
+                                    <option value="Female" selected="@((member?.Sex ?? (i == 1 ? FoodSex.Female : FoodSex.Male)) == FoodSex.Female)">@T("Female")</option>
+                                </select>
+                            </div>
+                            <div class="col-4 col-md-4">
+                                <input type="number" class="form-control form-control-sm" data-member="BirthYear" min="1900" max="2100" placeholder="@T("Birth year")" aria-label="@T("Birth year")" value="@(member?.BirthYear)">
+                            </div>
+                            <div class="col-4 col-md-3">
+                                <input type="number" step="0.1" min="100" max="230" inputmode="decimal" class="form-control form-control-sm" data-member="HeightCm" placeholder="@T("Height") (cm)" aria-label="@T("Height") (cm)" value="@(member == null ? "" : member.HeightCm.ToString(System.Globalization.CultureInfo.InvariantCulture))">
+                            </div>
+                            <div class="col-4 col-md-3">
+                                <input type="number" step="0.1" min="25" max="300" inputmode="decimal" class="form-control form-control-sm" data-member="WeightKg" placeholder="@T("Weight") (kg)" aria-label="@T("Weight") (kg)" value="@(member == null ? "" : member.WeightKg.ToString(System.Globalization.CultureInfo.InvariantCulture))">
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <select class="form-select form-select-sm" data-member="Activity" aria-label="@T("Activity")">
+                                    <option value="Light" selected="@(member?.Activity == FoodActivity.Light)">@T("Light activity (desk work, little exercise)")</option>
+                                    <option value="Moderate" selected="@(member?.Activity == FoodActivity.Moderate)">@T("Moderate activity (on your feet, or exercise most days)")</option>
+                                    <option value="Vigorous" selected="@(member?.Activity == FoodActivity.Vigorous)">@T("Vigorous activity (heavy work or hard training daily)")</option>
+                                </select>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="small text-muted mb-2">@T("Without a birth year, 35 years is assumed. Adults only.")</div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-primary" onclick="saveFoodMembers()">@T("Save")</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addFoodMember()">@T("Add a person")</button>
+                    @if (Model.Members.Any())
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteFoodMembers()">@T("Delete")</button>
+                    }
+                </div>
             </div>
         </div>
         <div class="card">
