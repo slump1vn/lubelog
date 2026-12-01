@@ -184,13 +184,13 @@ class _FoodPageState extends ConsumerState<FoodPage> {
           IconButton(
             key: const Key('food-members'),
             tooltip: 'Sức khỏe gia đình',
-            onPressed: () => context.push('/more/food/members'),
+            onPressed: () => context.push('/health/members'),
             icon: const Icon(Icons.people_outline),
           ),
           IconButton(
             key: const Key('food-history'),
             tooltip: 'Đã quét',
-            onPressed: () => context.push('/more/food/history'),
+            onPressed: () => context.push('/health/food/history'),
             icon: const Icon(Icons.history),
           ),
         ],

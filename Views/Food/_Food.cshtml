@@ -138,6 +138,7 @@
                     {
                         var member = i < Model.Members.Count ? Model.Members[i] : null;
                         <div class="row g-1 mb-2 food-member border-bottom pb-2">
+                            <input type="hidden" data-member="Id" value="@(member?.Id)">
                             <div class="col-6 col-md-4">
                                 <input type="text" class="form-control form-control-sm" data-member="Name" maxlength="40" placeholder="@(i == 0 ? T("Husband") : i == 1 ? T("Wife") : T("Name"))" aria-label="@T("Name")" value="@(member?.Name)">
                             </div>

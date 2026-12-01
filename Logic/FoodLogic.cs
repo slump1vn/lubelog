@@ -26,6 +26,12 @@ namespace CarCareTracker.Logic
         FoodMemberSet GetMembers(int userId);
         /// <summary>Replaces the household's members; an empty list deletes the record.</summary>
         OperationResponse SaveMembers(int userId, string userName, IEnumerable<FoodMember>? members);
+        /// <summary>Where each member stands now: latest numbers, BMI, healthy range, trend and notes.</summary>
+        HealthOverview GetHealth(int userId);
+        /// <summary>The measurements of one member (all members when memberId is empty), newest first.</summary>
+        List<HealthMeasurement> GetMeasurements(int userId, string? memberId);
+        OperationResponse AddMeasurement(int userId, string userName, HealthMeasurementInput input);
+        bool DeleteMeasurement(int userId, int id);
     }
     public class FoodLogic : IFoodLogic
     {
@@ -236,8 +242,20 @@ namespace CarCareTracker.Logic
         }
 
         private List<string> ProfileAllergens(int userId) => _foodData.GetProfile(userId)?.Allergens ?? new List<string>();
-        private static int CurrentYear => (DateTime.UtcNow + SepayRules.VietnamOffset).Year;
-        private List<FoodMember> Members(int userId) => _foodData.GetMembers(_budgetLogic.GetHouseholdId(userId))?.Members ?? new List<FoodMember>();
+        private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow + SepayRules.VietnamOffset);
+        private static int CurrentYear => Today.Year;
+        /// <summary>The members with their latest measured weight, height and waist.</summary>
+        private List<FoodMember> Members(int userId)
+        {
+            var householdId = _budgetLogic.GetHouseholdId(userId);
+            var members = _foodData.GetMembers(householdId)?.Members ?? new List<FoodMember>();
+            if (!members.Any())
+            {
+                return members;
+            }
+            var measurements = _foodData.GetMeasurements(householdId);
+            return members.Select(x => HealthRules.Current(x, measurements)).ToList();
+        }
         /// <summary>The allergy marks belong to whoever is looking and the personal advice to the current measurements, so both are set at read time and never stored.</summary>
         private FoodScan WithProfile(FoodScan scan, List<string> allergens, List<FoodMember> members)
         {
@@ -356,7 +374,13 @@ namespace CarCareTracker.Logic
         public FoodMemberSet GetMembers(int userId)
         {
             var householdId = _budgetLogic.GetHouseholdId(userId);
-            return _foodData.GetMembers(householdId) ?? new FoodMemberSet { Id = householdId };
+            var set = _foodData.GetMembers(householdId) ?? new FoodMemberSet { Id = householdId };
+            if (set.Members.Any())
+            {
+                var measurements = _foodData.GetMeasurements(householdId);
+                set.Members = set.Members.Select(x => HealthRules.Current(x, measurements)).ToList();
+            }
+            return set;
         }
         public OperationResponse SaveMembers(int userId, string userName, IEnumerable<FoodMember>? members)
         {
@@ -368,12 +392,83 @@ namespace CarCareTracker.Logic
             var householdId = _budgetLogic.GetHouseholdId(userId);
             if (!cleaned.Any())
             {
-                //no members is no record: nothing about anyone's body is kept.
+                //no members is no record: nothing about anyone's body is kept, history included.
                 _foodData.DeleteMembers(householdId);
+                _foodData.DeleteMeasurements(householdId);
                 return OperationResponse.Succeed("Health details removed");
             }
+            var existing = _foodData.GetMembers(householdId)?.Members ?? new List<FoodMember>();
+            HealthRules.AssignIds(cleaned, existing);
+            var measurements = _foodData.GetMeasurements(householdId);
             var saved = _foodData.SaveMembers(new FoodMemberSet { Id = householdId, Members = cleaned, UpdatedAtUtc = DateTime.UtcNow, UpdatedBy = userName ?? string.Empty });
-            return saved ? OperationResponse.Succeed("Health details saved") : OperationResponse.Failed();
+            if (!saved)
+            {
+                return OperationResponse.Failed();
+            }
+            var ids = cleaned.Select(x => x.Id).ToHashSet();
+            foreach (var orphan in measurements.Where(x => !ids.Contains(x.MemberId)))
+            {
+                _foodData.DeleteMeasurement(householdId, orphan.Id);
+            }
+            //a changed weight or height in the profile is a new measurement today, so the history and the advice agree.
+            foreach (var member in cleaned)
+            {
+                var current = HealthRules.Current(new FoodMember { Id = member.Id }, measurements);
+                bool weightChanged = current.WeightKg != member.WeightKg;
+                bool heightChanged = current.HeightCm != member.HeightCm;
+                if (weightChanged || heightChanged)
+                {
+                    _foodData.AddMeasurement(new HealthMeasurement
+                    {
+                        HouseholdId = householdId,
+                        MemberId = member.Id,
+                        Date = Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                        WeightKg = weightChanged ? member.WeightKg : null,
+                        HeightCm = heightChanged ? member.HeightCm : null,
+                        RecordedBy = userName ?? string.Empty,
+                        CreatedAtUtc = DateTime.UtcNow
+                    });
+                }
+            }
+            return OperationResponse.Succeed("Health details saved");
+        }
+        public HealthOverview GetHealth(int userId)
+        {
+            var householdId = _budgetLogic.GetHouseholdId(userId);
+            var members = _foodData.GetMembers(householdId)?.Members ?? new List<FoodMember>();
+            var measurements = members.Any() ? _foodData.GetMeasurements(householdId) : new List<HealthMeasurement>();
+            return new HealthOverview
+            {
+                ReferenceVersion = FoodReference.Version,
+                Members = members.Select(x => HealthRules.Summarize(x, measurements, Today)).ToList()
+            };
+        }
+        public List<HealthMeasurement> GetMeasurements(int userId, string? memberId)
+        {
+            var measurements = _foodData.GetMeasurements(_budgetLogic.GetHouseholdId(userId));
+            return string.IsNullOrWhiteSpace(memberId) ? measurements : measurements.Where(x => x.MemberId == memberId).ToList();
+        }
+        public OperationResponse AddMeasurement(int userId, string userName, HealthMeasurementInput input)
+        {
+            var householdId = _budgetLogic.GetHouseholdId(userId);
+            var members = _foodData.GetMembers(householdId)?.Members ?? new List<FoodMember>();
+            var (measurement, error) = HealthRules.Clean(input, members, Today);
+            if (measurement == null)
+            {
+                return OperationResponse.Failed(error);
+            }
+            if (_foodData.GetMeasurements(householdId).Count >= HealthRules.MaxMeasurements)
+            {
+                return OperationResponse.Failed("The history is full. Delete some old measurements first");
+            }
+            measurement.HouseholdId = householdId;
+            measurement.RecordedBy = userName ?? string.Empty;
+            measurement.CreatedAtUtc = DateTime.UtcNow;
+            return _foodData.AddMeasurement(measurement) > 0 ? OperationResponse.Succeed("Measurement saved") : OperationResponse.Failed();
+        }
+        public bool DeleteMeasurement(int userId, int id)
+        {
+            return _foodData.DeleteMeasurement(_budgetLogic.GetHouseholdId(userId), id);
         }
     }
 }

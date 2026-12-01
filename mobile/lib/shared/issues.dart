@@ -102,6 +102,14 @@ const _byMessage = <String, String>{
   'Check the name, height (100-230 cm), weight (25-300 kg) and birth year (adults only)': 'Kiểm tra lại tên, chiều cao (100-230 cm), cân nặng (25-300 kg) và năm sinh (chỉ người lớn).',
   'Health details saved': 'Đã lưu thông tin sức khỏe.',
   'Health details removed': 'Đã xóa thông tin sức khỏe.',
+  'Choose a family member': 'Chọn người trong gia đình.',
+  'Check the date': 'Kiểm tra lại ngày đo.',
+  'The date cannot be in the future': 'Ngày đo không được ở tương lai.',
+  'Enter the weight, height or waist': 'Nhập cân nặng, chiều cao hoặc vòng eo.',
+  'Check the numbers: weight 25-300 kg, height 100-230 cm, waist 40-200 cm': 'Kiểm tra lại số: cân nặng 25-300 kg, chiều cao 100-230 cm, vòng eo 40-200 cm.',
+  'The history is full. Delete some old measurements first':
+      'Lịch sử đã đầy, hãy xóa bớt các lần đo cũ.',
+  'Measurement saved': 'Đã lưu số đo.',
 };
 
 final _digits = RegExp(r'^-?\d{4,}$');

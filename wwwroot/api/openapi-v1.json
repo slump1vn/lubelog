@@ -347,6 +347,116 @@
         }
       }
     },
+    "/api/v1/health": {
+      "get": {
+        "summary": "Where each family member stands now: latest numbers, BMI, healthy range, 30-day change, weight curve, notes",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthOverview" }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/v1/health/measurements": {
+      "get": {
+        "summary": "Measurements, newest first",
+        "operationId": "listHealthMeasurements",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/HealthMeasurement" } }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "summary": "Record a weight, height and/or waist for one member on one day",
+        "operationId": "addHealthMeasurement",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthMeasurementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthOverview" }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/health/measurements/{id}": {
+      "delete": {
+        "summary": "Delete one measurement",
+        "operationId": "deleteHealthMeasurement",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/food/scans/{id}": {
       "get": {
         "summary": "One saved scan, with the caller's own allergy marks",
@@ -812,12 +922,69 @@
         "type": "object",
         "description": "One adult's measurements for personal advice. Health data: shared within the household, never sent to the AI.",
         "properties": {
+          "id": { "type": "string", "description": "Stable key of the member's history; send it back unchanged, empty for a new member." },
           "name": { "type": "string", "maxLength": 40 },
           "sex": { "$ref": "#/components/schemas/FoodSex" },
           "birthYear": { "type": ["integer", "null"], "description": "Null: 35 years is assumed." },
           "heightCm": { "type": "number", "minimum": 100, "maximum": 230 },
           "weightKg": { "type": "number", "minimum": 25, "maximum": 300 },
-          "activity": { "$ref": "#/components/schemas/FoodActivity" }
+          "activity": { "$ref": "#/components/schemas/FoodActivity" },
+          "waistCm": { "type": ["number", "null"], "description": "Latest measured waist; read-only, set through measurements." }
+        }
+      },
+      "HealthMeasurement": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "householdId": { "type": "integer" },
+          "memberId": { "type": "string" },
+          "date": { "type": "string", "format": "date" },
+          "weightKg": { "type": ["number", "null"]},
+          "heightCm": { "type": ["number", "null"]},
+          "waistCm": { "type": ["number", "null"]},
+          "recordedBy": { "type": "string" },
+          "createdAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "HealthMeasurementInput": {
+        "type": "object",
+        "description": "At least one of weight (25-300 kg), height (100-230 cm) and waist (40-200 cm).",
+        "properties": {
+          "memberId": { "type": "string" },
+          "date": { "type": "string", "description": "yyyy-MM-dd, not in the future; today (Vietnam) when empty." },
+          "weightKg": { "type": ["number", "null"]},
+          "heightCm": { "type": ["number", "null"]},
+          "waistCm": { "type": ["number", "null"]}
+        }
+      },
+      "HealthPoint": {
+        "type": "object",
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "weightKg": { "type": "number" }
+        }
+      },
+      "HealthMemberSummary": {
+        "type": "object",
+        "properties": {
+          "member": { "$ref": "#/components/schemas/FoodMember" },
+          "lastMeasuredDate": { "type": "string" },
+          "bmi": { "type": ["number", "null"]},
+          "bmiClass": { "type": "string", "description": "underweight, normal, overweight, obese (WHO cut-offs for Asian adults), or empty." },
+          "healthyWeightMinKg": { "type": ["number", "null"]},
+          "healthyWeightMaxKg": { "type": ["number", "null"]},
+          "change30DaysKg": { "type": ["number", "null"]},
+          "waistHighRisk": { "type": "boolean", "description": "Waist at or above the IDF cut-off for Asians (men 90 cm, women 80 cm)." },
+          "energyNeedKcal": { "type": ["number", "null"]},
+          "points": { "type": "array", "items": { "$ref": "#/components/schemas/HealthPoint" } },
+          "notes": { "type": "array", "items": { "$ref": "#/components/schemas/FoodNote" } }
+        }
+      },
+      "HealthOverview": {
+        "type": "object",
+        "properties": {
+          "members": { "type": "array", "items": { "$ref": "#/components/schemas/HealthMemberSummary" } },
+          "referenceVersion": { "type": "string" }
         }
       },
       "FoodMemberSet": {

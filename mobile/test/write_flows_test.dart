@@ -57,6 +57,45 @@ Map<String, Object?> gap(String key, {int amount = 300000}) => {
   'manualEntries': 0,
 };
 
+Map<String, Object?> health(double weight) => {
+  'referenceVersion': '2026-12-01',
+  'members': [
+    {
+      'member': {
+        'id': 'h1',
+        'name': 'Chồng',
+        'sex': 'Male',
+        'birthYear': 1983,
+        'heightCm': 174,
+        'weightKg': weight,
+        'activity': 'Light',
+        'waistCm': null,
+      },
+      'lastMeasuredDate': '2026-11-30',
+      'bmi': 23.9,
+      'bmiClass': 'overweight',
+      'healthyWeightMinKg': 56.1,
+      'healthyWeightMaxKg': 69.3,
+      'change30DaysKg': -0.6,
+      'waistHighRisk': false,
+      'energyNeedKcal': 2480,
+      'points': [
+        {'date': '2026-10-31', 'weightKg': 73},
+        {'date': '2026-11-30', 'weightKg': weight},
+      ],
+      'notes': [
+        {
+          'level': 'Info',
+          'textVi': 'BMI 23,9: thừa cân theo ngưỡng cho người châu Á.',
+          'textEn': '',
+          'sourceName': 'WHO',
+          'sourceUrl': 'https://pubmed.ncbi.nlm.nih.gov/14726171/',
+        },
+      ],
+    },
+  ],
+};
+
 Map<String, Object?> manual(int id, {String category = 'Chung: Ăn uống'}) => {
   ...tx(id, amount: 300000),
   'source': 'manual',
@@ -325,6 +364,14 @@ void main() {
             status: 200,
             body: {'id': -1, 'members': <Object?>[], 'updatedBy': ''},
           );
+        case ('GET', '/api/v1/health'):
+          return (status: 200, body: health(72.4));
+        case ('POST', '/api/v1/health/measurements'):
+          final sent = jsonDecode(body) as Map<String, Object?>;
+          return (
+            status: 200,
+            body: health((sent['weightKg']! as num).toDouble()),
+          );
         case ('PUT', '/api/v1/food/members'):
           return (
             status: 200,
@@ -380,10 +427,20 @@ void main() {
   Future<void> openMore(WidgetTester tester, String key) async {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Thêm'));
+    // The old "Thêm" entries now live where they belong.
+    final (tab, first) = switch (key) {
+      'more-reconciliation' => ('Giao dịch', 'reconciliation'),
+      'more-sessions' => ('Tổng quan', 'account'),
+      _ => ('Sức khỏe', 'health-food'),
+    };
+    await tester.tap(find.widgetWithText(NavigationDestination, tab));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(Key(key)));
+    await tester.tap(find.byKey(Key(first)));
     await tester.pumpAndSettle();
+    if (key == 'more-sessions') {
+      await tester.tap(find.byKey(const Key('account-sessions')));
+      await tester.pumpAndSettle();
+    }
   }
 
   testWidgets(
@@ -646,6 +703,43 @@ void main() {
     expect((members[1] as Map)['sex'], 'Female');
     expect((members[1] as Map)['heightCm'], 156.5);
     expect(find.text('Đã lưu thông tin sức khỏe.'), findsOneWidget);
+  });
+
+  testWidgets('the health tab shows each person and logs a weigh-in', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(find.text('Thêm'), findsNothing, reason: 'the More tab is gone');
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Sức khỏe'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('health-h1')), findsOneWidget);
+    expect(find.text('72,4 kg'), findsOneWidget);
+    expect(find.text('BMI 23,9 · thừa cân'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('health-log-h1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('measure-weight')), '71,9');
+    await tester.enterText(find.byKey(const Key('measure-waist')), '88');
+    await tester.tap(find.byKey(const Key('measure-save')));
+    await tester.pumpAndSettle();
+    final sent = jsonDecode(
+      server.requests
+          .lastWhere((r) => r.options.path.endsWith('health/measurements'))
+          .body,
+    ) as Map<String, Object?>;
+    expect(sent['memberId'], 'h1');
+    expect(sent['weightKg'], 71.9);
+    expect(sent['waistCm'], 88);
+    expect(sent['date'], matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
+    expect(find.byKey(const Key('measure-save')), findsNothing);
+    expect(
+      server.requests.where((r) => r.options.path.endsWith('/api/v1/health')),
+      hasLength(2),
+      reason: 'the overview is loaded again after saving',
+    );
   });
 
   test('issue codes become Vietnamese, with amounts formatted', () {

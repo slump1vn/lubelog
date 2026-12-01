@@ -189,6 +189,8 @@ namespace CarCareTracker.Models
     /// </summary>
     public class FoodMember
     {
+        /// <summary>Stable key for the measurement history; assigned by the server when empty.</summary>
+        public string Id { get; set; } = string.Empty;
         /// <summary>What the household calls this person, e.g. "Chồng".</summary>
         public string Name { get; set; } = string.Empty;
         public FoodSex Sex { get; set; }
@@ -197,6 +199,64 @@ namespace CarCareTracker.Models
         public decimal HeightCm { get; set; }
         public decimal WeightKg { get; set; }
         public FoodActivity Activity { get; set; }
+        /// <summary>Latest waist circumference in cm, from the measurement history; null when never measured.</summary>
+        public decimal? WaistCm { get; set; }
+    }
+    /// <summary>
+    /// One measurement of one household member on one day. Health data: shared within the household only,
+    /// never sent to the AI. At least one of weight, height and waist is set.
+    /// </summary>
+    public class HealthMeasurement
+    {
+        public int Id { get; set; }
+        public int HouseholdId { get; set; }
+        public string MemberId { get; set; } = string.Empty;
+        /// <summary>The day measured (Vietnam date), as yyyy-MM-dd.</summary>
+        public string Date { get; set; } = string.Empty;
+        public decimal? WeightKg { get; set; }
+        public decimal? HeightCm { get; set; }
+        public decimal? WaistCm { get; set; }
+        public string RecordedBy { get; set; } = string.Empty;
+        public DateTime CreatedAtUtc { get; set; }
+    }
+    public class HealthMeasurementInput
+    {
+        public string MemberId { get; set; } = string.Empty;
+        /// <summary>yyyy-MM-dd; today (Vietnam) when empty.</summary>
+        public string Date { get; set; } = string.Empty;
+        public decimal? WeightKg { get; set; }
+        public decimal? HeightCm { get; set; }
+        public decimal? WaistCm { get; set; }
+    }
+    /// <summary>One point of a member's weight curve.</summary>
+    public class HealthPoint
+    {
+        public string Date { get; set; } = string.Empty;
+        public decimal WeightKg { get; set; }
+    }
+    /// <summary>Where one member stands now, computed from the history. Never stored.</summary>
+    public class HealthMemberSummary
+    {
+        public FoodMember Member { get; set; } = new FoodMember();
+        public string LastMeasuredDate { get; set; } = string.Empty;
+        public decimal? Bmi { get; set; }
+        /// <summary>"underweight", "normal", "overweight" or "obese" (WHO cut-offs for Asian adults); empty without data.</summary>
+        public string BmiClass { get; set; } = string.Empty;
+        /// <summary>Weight range for BMI 18.5 to 22.9 at the current height.</summary>
+        public decimal? HealthyWeightMinKg { get; set; }
+        public decimal? HealthyWeightMaxKg { get; set; }
+        /// <summary>Weight now minus the last weight at least 30 days earlier; null without one.</summary>
+        public decimal? Change30DaysKg { get; set; }
+        /// <summary>True when the waist is at or above the IDF cut-off for Asian adults (men 90 cm, women 80 cm).</summary>
+        public bool WaistHighRisk { get; set; }
+        public decimal? EnergyNeedKcal { get; set; }
+        public List<HealthPoint> Points { get; set; } = new List<HealthPoint>();
+        public List<FoodNote> Notes { get; set; } = new List<FoodNote>();
+    }
+    public class HealthOverview
+    {
+        public List<HealthMemberSummary> Members { get; set; } = new List<HealthMemberSummary>();
+        public string ReferenceVersion { get; set; } = string.Empty;
     }
     /// <summary>The household's members for personal advice, kept as one record per household.</summary>
     public class FoodMemberSet

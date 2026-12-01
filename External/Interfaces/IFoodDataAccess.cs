@@ -19,5 +19,12 @@ namespace CarCareTracker.External.Interfaces
         FoodMemberSet? GetMembers(int householdId);
         bool SaveMembers(FoodMemberSet members);
         bool DeleteMembers(int householdId);
+        /// <summary>Stores a measurement and returns its id; 0 on failure.</summary>
+        int AddMeasurement(HealthMeasurement measurement);
+        /// <summary>The household's measurements, newest day first (then newest entry first).</summary>
+        List<HealthMeasurement> GetMeasurements(int householdId);
+        bool DeleteMeasurement(int householdId, int id);
+        /// <summary>Removes every measurement of the household (when the health details are deleted).</summary>
+        bool DeleteMeasurements(int householdId);
     }
 }

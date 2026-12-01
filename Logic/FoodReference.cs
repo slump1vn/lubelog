@@ -34,6 +34,9 @@ namespace CarCareTracker.Logic
             public static readonly Source FaoEnergy2004 = new("FAO/WHO/UNU, Human energy requirements (2004)", "https://www.fao.org/4/y5686e/y5686e00.htm");
             public static readonly Source EuClaims = new("EU Regulation 1924/2006 on nutrition and health claims", "https://eur-lex.europa.eu/eli/reg/2006/1924/oj");
             public static readonly Source WcrfFastFoods = new("WCRF/AICR, Limit consumption of 'fast foods' (2018)", "https://www.wcrf.org/research-policy/evidence-for-our-recommendations/limit-fast-foods/");
+            public static readonly Source IdfWaist = new("IDF, Consensus worldwide definition of the metabolic syndrome (2006): waist cut-offs for South and East Asians", "https://idf.org/media/uploads/2023/05/attachments-30.pdf");
+            public static readonly Source NhsWeightLoss = new("NHS, Unintentional weight loss", "https://www.nhs.uk/symptoms/unintentional-weight-loss/");
+            public static readonly Source NhsWeighIn = new("NHS Better Health, Lose weight: weigh yourself once a week", "https://www.nhs.uk/better-health/lose-weight/");
             public static readonly Source OpenFoodFacts = new("Open Food Facts", "https://world.openfoodfacts.org");
             public static readonly Source Codex = new("Codex CXG 36-1989, Class names and International Numbering System (INS)", "https://www.fao.org/fao-who-codexalimentarius/codex-texts/guidelines/en/");
         }
@@ -354,6 +357,16 @@ namespace CarCareTracker.Logic
             [FoodActivity.Moderate] = 1.85m,
             [FoodActivity.Vigorous] = 2.2m
         };
+        /// <summary>BMI upper end of the healthy range for Asian adults, used for the healthy weight range.</summary>
+        public const decimal BmiHealthyMax = 22.9m;
+        /// <summary>IDF waist cut-offs for South and East Asian adults.</summary>
+        public const decimal WaistHighMale = 90m;
+        public const decimal WaistHighFemale = 80m;
+        /// <summary>Unintended weight loss worth a doctor's visit: 5% or more within about six months.</summary>
+        public const decimal WeightLossPercent = 5m;
+        public const int WeightLossDays = 183;
+        /// <summary>A gentle reminder once the last weigh-in is older than this (NHS: once a week).</summary>
+        public const int WeighInReminderDays = 14;
         /// <summary>Age used when a member gives no birth year.</summary>
         public const int AssumedAge = 35;
         /// <summary>

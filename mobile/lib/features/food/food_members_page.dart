@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../data/cached.dart';
 import '../../shared/issues.dart';
 import '../../shared/widgets.dart';
+import '../health/health_page.dart';
 
 final foodMembersProvider = FutureProvider.autoDispose<FoodMemberSet>(
   (ref) => ref.read(apiProvider).getFoodMembers(),
@@ -23,13 +24,15 @@ const _activityNames = <String, String>{
 /// One editable row: the controllers of a member's fields.
 class _Row {
   _Row(FoodMember? m, {String? defaultName, String? defaultSex})
-    : name = TextEditingController(text: m?.name ?? defaultName ?? ''),
+    : id = m?.id ?? '',
+      name = TextEditingController(text: m?.name ?? defaultName ?? ''),
       birthYear = TextEditingController(text: m?.birthYear?.toString() ?? ''),
       height = TextEditingController(text: _text(m?.heightCm)),
       weight = TextEditingController(text: _text(m?.weightKg)),
       sex = m?.sex?.toJson() ?? defaultSex ?? 'Male',
       activity = m?.activity?.toJson() ?? 'Light';
 
+  final String id;
   final TextEditingController name;
   final TextEditingController birthYear;
   final TextEditingController height;
@@ -48,6 +51,7 @@ class _Row {
       name.text.trim().isEmpty && height.text.isEmpty && weight.text.isEmpty;
 
   Map<String, Object?> toJson() => {
+    'id': id,
     'name': name.text.trim(),
     'sex': sex,
     'birthYear': int.tryParse(birthYear.text.trim()),
@@ -140,6 +144,7 @@ class _MembersFormState extends ConsumerState<_MembersForm> {
           .saveFoodMembers(body: FoodMembersInput(members: members));
       if (!mounted) return;
       ref.invalidate(foodMembersProvider);
+      ref.invalidate(healthProvider);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(translateMessage(result.message ?? 'Đã lưu.'))),
       );

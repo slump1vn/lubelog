@@ -21,7 +21,15 @@ class OverviewPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Tổng quan'),
-        actions: const [SyncButton()],
+        actions: [
+          const SyncButton(),
+          IconButton(
+            key: const Key('account'),
+            tooltip: 'Tài khoản',
+            onPressed: () => context.go('/overview/account'),
+            icon: const Icon(Icons.account_circle_outlined),
+          ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: ref.read(dashboardProvider.notifier).refresh,
@@ -250,7 +258,7 @@ class _CycleCard extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   key: const Key('open-reconciliation'),
-                  onPressed: () => context.go('/more/reconciliation'),
+                  onPressed: () => context.go('/transactions/reconciliation'),
                   icon: const Icon(Icons.fact_check_outlined, size: 18),
                   label: const Text('Ghi rõ các khoản này'),
                 ),

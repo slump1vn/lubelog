@@ -26,7 +26,8 @@ class ReconciliationPage extends ConsumerWidget {
       floatingActionButton: async.hasValue && async.value!.hasAccount
           ? FloatingActionButton.extended(
               key: const Key('scan-receipt'),
-              onPressed: () => context.push('/more/reconciliation/receipt'),
+              onPressed: () =>
+                  context.push('/transactions/reconciliation/receipt'),
               icon: const Icon(Icons.receipt_long),
               label: const Text('Chụp hóa đơn'),
             )

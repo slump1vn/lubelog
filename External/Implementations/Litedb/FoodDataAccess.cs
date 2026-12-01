@@ -11,6 +11,7 @@ namespace CarCareTracker.External.Implementations
         private static string scanTable = "food_scans";
         private static string profileTable = "food_profiles";
         private static string memberTable = "food_members";
+        private static string measurementTable = "health_measurements";
         public FoodDataAccess(ILiteDBHelper liteDB)
         {
             _liteDB = liteDB;
@@ -103,6 +104,43 @@ namespace CarCareTracker.External.Implementations
             var deleted = _liteDB.GetLiteDB().GetCollection<FoodMemberSet>(memberTable).Delete(householdId);
             _liteDB.GetLiteDB().Checkpoint();
             return deleted;
+        }
+        private ILiteCollection<HealthMeasurement> Measurements()
+        {
+            var table = _liteDB.GetLiteDB().GetCollection<HealthMeasurement>(measurementTable);
+            table.EnsureIndex(x => x.HouseholdId);
+            return table;
+        }
+        public int AddMeasurement(HealthMeasurement measurement)
+        {
+            measurement.Id = 0;
+            Measurements().Insert(measurement);
+            _liteDB.GetLiteDB().Checkpoint();
+            return measurement.Id;
+        }
+        public List<HealthMeasurement> GetMeasurements(int householdId)
+        {
+            return Measurements().Find(x => x.HouseholdId == householdId)
+                .Select(x => { x.CreatedAtUtc = x.CreatedAtUtc.ToUniversalTime(); return x; })
+                .OrderByDescending(x => x.Date).ThenByDescending(x => x.Id).ToList();
+        }
+        public bool DeleteMeasurement(int householdId, int id)
+        {
+            var table = Measurements();
+            var measurement = table.FindById(id);
+            if (measurement == null || measurement.HouseholdId != householdId)
+            {
+                return false;
+            }
+            var deleted = table.Delete(id);
+            _liteDB.GetLiteDB().Checkpoint();
+            return deleted;
+        }
+        public bool DeleteMeasurements(int householdId)
+        {
+            Measurements().DeleteMany(x => x.HouseholdId == householdId);
+            _liteDB.GetLiteDB().Checkpoint();
+            return true;
         }
     }
 }

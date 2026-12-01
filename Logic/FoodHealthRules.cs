@@ -38,6 +38,7 @@ namespace CarCareTracker.Logic
                 }
                 cleaned.Add(new FoodMember
                 {
+                    Id = (member.Id ?? string.Empty).Trim(),
                     Name = name,
                     Sex = member.Sex,
                     BirthYear = member.BirthYear,

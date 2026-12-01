@@ -5,16 +5,19 @@ import 'food_sex.dart';
 
 class FoodMember {
   const FoodMember({
+    this.id,
     this.name,
     this.sex,
     this.birthYear,
     this.heightCm,
     this.weightKg,
     this.activity,
+    this.waistCm,
     this.additionalProperties = const {},
   });
 
   factory FoodMember.fromJson(Map<String, Object?> json) => FoodMember(
+    id: json.containsKey("id") ? json["id"] as String : null,
     name: json.containsKey("name") ? json["name"] as String : null,
     sex: json.containsKey("sex") ? FoodSex.fromJson(json["sex"]) : null,
     birthYear: json.containsKey("birthYear") ? json["birthYear"] as int? : null,
@@ -23,11 +26,14 @@ class FoodMember {
     activity: json.containsKey("activity")
         ? FoodActivity.fromJson(json["activity"])
         : null,
+    waistCm: json.containsKey("waistCm") ? json["waistCm"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
+
+  final String? id;
 
   final String? name;
 
@@ -41,13 +47,17 @@ class FoodMember {
 
   final FoodActivity? activity;
 
+  final num? waistCm;
+
   static const _knownKeys = <String>{
+    "id",
     "name",
     "sex",
     "birthYear",
     "heightCm",
     "weightKg",
     "activity",
+    "waistCm",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -55,11 +65,13 @@ class FoodMember {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.id != null) "id": this.id,
     if (this.name != null) "name": this.name,
     if (this.sex != null) "sex": this.sex?.toJson(),
     if (this.birthYear != null) "birthYear": this.birthYear,
     if (this.heightCm != null) "heightCm": this.heightCm,
     if (this.weightKg != null) "weightKg": this.weightKg,
     if (this.activity != null) "activity": this.activity?.toJson(),
+    if (this.waistCm != null) "waistCm": this.waistCm,
   };
 }

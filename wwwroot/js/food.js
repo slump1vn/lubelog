@@ -265,7 +265,7 @@ function collectFoodMembers() {
             return;
         }
         var year = parseInt(get('BirthYear'), 10);
-        members.push({ name: name, sex: get('Sex'), birthYear: isNaN(year) ? null : year, heightCm: number('HeightCm'), weightKg: number('WeightKg'), activity: get('Activity') });
+        members.push({ id: get('Id') || '', name: name, sex: get('Sex'), birthYear: isNaN(year) ? null : year, heightCm: number('HeightCm'), weightKg: number('WeightKg'), activity: get('Activity') });
     });
     return members;
 }
