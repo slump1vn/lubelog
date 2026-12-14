@@ -5,7 +5,9 @@ namespace CarCareTracker.Models
         /// <summary>Signed in on the website (or the Android app, which shares the browser's cookie).</summary>
         Browser = 0,
         /// <summary>Signed in from a native app through OAuth; holds a refresh token.</summary>
-        App = 1
+        App = 1,
+        /// <summary>A long-lived read-only token for a home automation (Home Assistant); only works on /api/v1/ha/.</summary>
+        Integration = 2
     }
     /// <summary>
     /// One signed-in device. The server keeps one record per sign-in so that each device can be

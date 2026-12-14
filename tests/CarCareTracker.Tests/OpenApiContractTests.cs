@@ -20,6 +20,32 @@ namespace CarCareTracker.Tests
             return JsonDocument.Parse(json).RootElement.GetProperty("components").GetProperty("schemas");
         }
 
+        private static JsonElement HaSchemas()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "CarCareTracker.csproj")))
+            {
+                dir = dir.Parent;
+            }
+            Assert.NotNull(dir);
+            var json = File.ReadAllText(Path.Combine(dir!.FullName, "wwwroot", "api", "openapi-ha.json"));
+            return JsonDocument.Parse(json).RootElement.GetProperty("components").GetProperty("schemas");
+        }
+
+        [Theory]
+        [InlineData(typeof(HaSummaryDto), "HaSummary")]
+        [InlineData(typeof(HaFinanceDto), "HaFinance")]
+        [InlineData(typeof(UpcomingDto), "HaUpcoming")]
+        [InlineData(typeof(HaLimitDto), "HaLimit")]
+        [InlineData(typeof(HaVehiclesDto), "HaVehicles")]
+        [InlineData(typeof(HaReminderDto), "HaReminder")]
+        public void EveryHomeAssistantFieldIsDocumented(Type dto, string schemaName)
+        {
+            var documented = HaSchemas().GetProperty(schemaName).GetProperty("properties").EnumerateObject().Select(x => x.Name).ToHashSet();
+            var sent = dto.GetProperties().Select(x => JsonNamingPolicy.CamelCase.ConvertName(x.Name)).ToHashSet();
+            Assert.Equal(sent.OrderBy(x => x), documented.OrderBy(x => x));
+        }
+
         [Theory]
         [InlineData(typeof(MeDto), "Me")]
         [InlineData(typeof(AccountDto), "Account")]

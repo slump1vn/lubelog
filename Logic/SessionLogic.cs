@@ -10,6 +10,10 @@ namespace CarCareTracker.Logic
         (UserSession Session, string Secret) StartBrowserSession(UserData user, DateTime expiresUtc, HttpContext context);
         /// <summary>Records a new app sign-in and returns it with the secret of its first refresh token.</summary>
         (UserSession Session, string Secret) StartAppSession(UserData user, string clientId, string deviceName, DateTime expiresUtc, HttpContext context);
+        /// <summary>Makes a read-only Home Assistant token. The token is shown once; only its hash is kept.</summary>
+        string? StartIntegrationSession(UserData user, string name, HttpContext context, out string token);
+        /// <summary>The Home Assistant session when the token is genuine and still active.</summary>
+        UserSession? GetActiveIntegrationSession(string? token, HttpContext? context);
         /// <summary>The session behind a Bearer access token, while it is active and belongs to the user.</summary>
         UserSession? GetActiveTokenSession(int sessionId, int userId, HttpContext? context);
         /// <summary>The session when it exists, belongs to the user, matches the secret and has not ended.</summary>
@@ -38,6 +42,31 @@ namespace CarCareTracker.Logic
         {
             return Start(user, SessionKind.App, clientId, deviceName, expiresUtc, context);
         }
+        public string? StartIntegrationSession(UserData user, string name, HttpContext context, out string token)
+        {
+            token = string.Empty;
+            var now = DateTime.UtcNow;
+            if (_sessionData.GetSessionsByUser(user.Id).Count(x => x.Kind == SessionKind.Integration && SessionRules.IsActive(x, now)) >= SessionRules.MaxIntegrationTokensPerUser)
+            {
+                return null;
+            }
+            var (session, secret) = Start(user, SessionKind.Integration, "home-assistant", name, now + SessionRules.IntegrationLifetime, context);
+            token = SessionRules.FormatIntegrationToken(session.Id, secret);
+            return session.DeviceName;
+        }
+        public UserSession? GetActiveIntegrationSession(string? token, HttpContext? context)
+        {
+            if (!SessionRules.TryParseIntegrationToken(token, out int sessionId, out string secret))
+            {
+                return null;
+            }
+            var session = _sessionData.GetSessionById(sessionId);
+            if (session == null || session.Kind != SessionKind.Integration || !SessionRules.Matches(secret, session.SecretHash))
+            {
+                return null;
+            }
+            return CheckAndRecordSeen(session, session.UserId, context);
+        }
         private (UserSession Session, string Secret) Start(UserData user, SessionKind kind, string clientId, string deviceName, DateTime expiresUtc, HttpContext context)
         {
             var now = DateTime.UtcNow;
@@ -53,7 +82,7 @@ namespace CarCareTracker.Logic
                 Kind = kind,
                 ClientId = clientId,
                 //an app session is reached by its refresh token, a browser session by its cookie secret.
-                SecretHash = kind == SessionKind.Browser ? SessionRules.Hash(secret) : string.Empty,
+                SecretHash = kind != SessionKind.App ? SessionRules.Hash(secret) : string.Empty,
                 RefreshTokenHash = kind == SessionKind.App ? SessionRules.Hash(secret) : string.Empty,
                 DeviceName = deviceName,
                 LastAddress = LoginSecurity.ClientKey(context),

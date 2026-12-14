@@ -1,0 +1,170 @@
+# Sói & Thỏ – Tài chính gia đình: tích hợp Home Assistant (đọc dữ liệu, không ghi gì ngược lại).
+# Cài đặt: xem docs/HOME-ASSISTANT.md. File này dùng "packages", chép vào <config>/packages/soitho.yaml.
+#
+# Chỉ cần đổi 2 tên dịch vụ thông báo trong các automation bên dưới
+# (notify.mobile_app_iphone_soi và notify.mobile_app_iphone_tho) cho đúng tên iPhone của hai bạn
+# (Công cụ nhà phát triển → Dịch vụ → gõ "notify.mobile_app").
+
+rest:
+  # Một lần gọi API cho tất cả cảm biến, 10 phút một lần (dữ liệu ngân hàng tự cập nhật mỗi 15 phút ở phía app).
+  - resource: !secret soitho_summary_url
+    method: GET
+    scan_interval: 600
+    timeout: 20
+    verify_ssl: true
+    headers:
+      Authorization: !secret soitho_auth
+      Accept: application/json
+    sensor:
+      - name: "Tài khoản chung - số dư"
+        unique_id: soitho_balance
+        value_template: "{{ value_json.finance.balance }}"
+        unit_of_measurement: "VND"
+        state_class: measurement
+        json_attributes_path: "$.finance"
+        json_attributes:
+          - linked
+          - lastSyncUtc
+          - cycleStart
+          - cycleEnd
+          - upcoming
+          - limits
+      - name: "Tài khoản chung - tiền vào kỳ này"
+        unique_id: soitho_money_in
+        value_template: "{{ value_json.finance.moneyIn }}"
+        unit_of_measurement: "VND"
+        state_class: measurement
+      - name: "Tài khoản chung - tiền ra kỳ này"
+        unique_id: soitho_money_out
+        value_template: "{{ value_json.finance.moneyOut }}"
+        unit_of_measurement: "VND"
+        state_class: measurement
+        json_attributes_path: "$.finance"
+        json_attributes:
+          - projectedOut
+          - unrecordedOut
+      - name: "Tài khoản chung - còn lại của kỳ"
+        unique_id: soitho_net
+        value_template: "{{ value_json.finance.net }}"
+        unit_of_measurement: "VND"
+        state_class: measurement
+      - name: "Ngân sách - số ngày còn lại của kỳ"
+        unique_id: soitho_days_left
+        value_template: "{{ value_json.finance.daysLeft }}"
+        unit_of_measurement: "ngày"
+      - name: "Ngân sách - số hạn mức đã dùng hết"
+        unique_id: soitho_limits_exceeded
+        value_template: "{{ value_json.finance.limitsExceeded }}"
+      - name: "Xe - việc cần làm"
+        unique_id: soitho_vehicle_attention
+        value_template: "{{ value_json.vehicles.attentionCount }}"
+        json_attributes_path: "$.vehicles"
+        json_attributes:
+          - pastDueCount
+          - attentionText
+          - reminders
+
+template:
+  - binary_sensor:
+      - name: "Xe - có việc quá hạn"
+        unique_id: soitho_vehicle_past_due
+        device_class: problem
+        state: "{{ (states('sensor.xe_viec_can_lam') | int(0)) > 0 and (state_attr('sensor.xe_viec_can_lam', 'pastDueCount') | int(0)) > 0 }}"
+      - name: "Tài khoản chung - dữ liệu cũ"
+        unique_id: soitho_data_stale
+        device_class: problem
+        # Ngân hàng chưa đồng bộ hơn 2 ngày (SePay hoặc webhook gặp sự cố).
+        state: >
+          {% set t = state_attr('sensor.tai_khoan_chung_so_du', 'lastSyncUtc') %}
+          {{ t is not none and (now() - as_datetime(t)).total_seconds() > 172800 }}
+
+automation:
+  - id: soitho_vehicle_daily
+    alias: "Sói & Thỏ – Nhắc bảo dưỡng xe mỗi sáng"
+    description: "8:00 mỗi ngày, nếu có việc quá hạn hoặc sắp đến hạn (14 ngày / 500 km) thì báo cho cả hai."
+    mode: single
+    trigger:
+      - platform: time
+        at: "08:00:00"
+    condition:
+      - condition: template
+        value_template: "{{ states('sensor.xe_viec_can_lam') | int(0) > 0 }}"
+    action:
+      - variables:
+          title: "🛵 Xe cần bảo dưỡng ({{ states('sensor.xe_viec_can_lam') }})"
+          message: "{{ state_attr('sensor.xe_viec_can_lam', 'attentionText') }}"
+      - service: notify.mobile_app_iphone_soi
+        data:
+          title: "{{ title }}"
+          message: "{{ message }}"
+          data:
+            tag: soitho-vehicle
+            url: "/lovelace-soitho/xe"
+      - service: notify.mobile_app_iphone_tho
+        data:
+          title: "{{ title }}"
+          message: "{{ message }}"
+          data:
+            tag: soitho-vehicle
+            url: "/lovelace-soitho/xe"
+
+  - id: soitho_limit_exceeded
+    alias: "Sói & Thỏ – Báo khi vượt hạn mức chi"
+    mode: queued
+    trigger:
+      - platform: state
+        entity_id: sensor.ngan_sach_so_han_muc_da_dung_het
+    condition:
+      - condition: template
+        value_template: >
+          {{ trigger.from_state is not none
+             and trigger.from_state.state not in ['unknown', 'unavailable']
+             and trigger.to_state.state | int(0) > trigger.from_state.state | int(0) }}
+    action:
+      - variables:
+          over: >
+            {% for l in state_attr('sensor.tai_khoan_chung_so_du', 'limits') | default([], true) if l.percent >= 100 -%}
+            {{ l.name }}: {{ l.percent }}%{{ "\n" if not loop.last }}
+            {%- endfor %}
+      - service: notify.mobile_app_iphone_soi
+        data:
+          title: "💸 Vượt hạn mức chi"
+          message: "{{ over }}"
+          data: { tag: soitho-limit, url: "/lovelace-soitho/tai-chinh" }
+      - service: notify.mobile_app_iphone_tho
+        data:
+          title: "💸 Vượt hạn mức chi"
+          message: "{{ over }}"
+          data: { tag: soitho-limit, url: "/lovelace-soitho/tai-chinh" }
+
+  - id: soitho_payday_eve
+    alias: "Sói & Thỏ – Nhắc trước ngày lương và ngày trả nợ"
+    description: "20:00 hôm trước: có khoản vào/ra theo kế hoạch ngân sách vào ngày mai."
+    mode: single
+    trigger:
+      - platform: time
+        at: "20:00:00"
+    variables:
+      tomorrow: "{{ (now() + timedelta(days=1)).strftime('%Y-%m-%d') }}"
+      items: >
+        {{ (state_attr('sensor.tai_khoan_chung_so_du', 'upcoming') | default([], true))
+           | selectattr('date', 'eq', tomorrow) | list }}
+    condition:
+      - condition: template
+        value_template: "{{ items | count > 0 }}"
+    action:
+      - variables:
+          text: >
+            {% for i in items -%}
+            {{ 'Nhận' if i.direction == 'in' else 'Chi' }} {{ '{:,.0f}'.format(i.amount).replace(',', '.') }}đ – {{ i.name }}{{ "\n" if not loop.last }}
+            {%- endfor %}
+      - service: notify.mobile_app_iphone_soi
+        data:
+          title: "📅 Ngày mai theo kế hoạch ngân sách"
+          message: "{{ text }}"
+          data: { tag: soitho-payday, url: "/lovelace-soitho/tai-chinh" }
+      - service: notify.mobile_app_iphone_tho
+        data:
+          title: "📅 Ngày mai theo kế hoạch ngân sách"
+          message: "{{ text }}"
+          data: { tag: soitho-payday, url: "/lovelace-soitho/tai-chinh" }

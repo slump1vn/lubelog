@@ -21,7 +21,7 @@
             <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
                 <div class="small text-break">
                     <div class="fw-semibold">
-                        <i class="bi @(session.Kind == SessionKind.App ? "bi-phone" : "bi-globe") me-1"></i>@(string.IsNullOrEmpty(session.DeviceName) ? T("Unknown device") : session.DeviceName)
+                        <i class="bi @(session.Kind == SessionKind.App ? "bi-phone" : session.Kind == SessionKind.Integration ? "bi-house-gear" : "bi-globe") me-1"></i>@(string.IsNullOrEmpty(session.DeviceName) ? T("Unknown device") : session.DeviceName)
                         @if (session.IsCurrent)
                         {
                             <span class="badge text-bg-success ms-1">@T("This device")</span>
@@ -37,6 +37,15 @@
             </li>
         }
     </ul>
+</div>
+<div class="modal-body border-top">
+    <div class="fw-semibold small"><i class="bi bi-house-gear me-1"></i>@T("Home Assistant")</div>
+    <p class="small text-muted mb-2">@T("A read-only code for Home Assistant. It can only read the finance summary and vehicle reminders, never change anything. You can sign it out in the list above.")</p>
+    <button type="button" class="btn btn-sm btn-outline-primary" onclick="createHomeAssistantToken()">@T("Create a code for Home Assistant")</button>
+    <div id="homeAssistantTokenResult" class="mt-2 d-none">
+        <div class="small text-danger">@T("Copy it now. It is shown only once.")</div>
+        <input type="text" id="homeAssistantToken" class="form-control form-control-sm font-monospace" readonly onclick="this.select()" />
+    </div>
 </div>
 <div class="modal-footer">
     @if (others > 0)
