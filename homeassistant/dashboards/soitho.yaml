@@ -1,0 +1,98 @@
+# Dashboard "Sói & Thỏ" (chỉ dùng thẻ có sẵn của Home Assistant, không cần HACS).
+# Thêm vào configuration.yaml:
+#   lovelace:
+#     dashboards:
+#       lovelace-soitho:
+#         mode: yaml
+#         title: Sói & Thỏ
+#         icon: mdi:piggy-bank
+#         show_in_sidebar: true
+#         filename: dashboards/soitho.yaml
+title: Sói & Thỏ
+views:
+  - title: Tài chính
+    path: tai-chinh
+    icon: mdi:cash-multiple
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: markdown
+            content: |
+              {% set s = 'sensor.tai_khoan_chung_so_du' %}
+              # {{ '{:,.0f}'.format(states(s) | float(0)).replace(',', '.') }} đ
+              **Số dư tài khoản chung**
+              {% if is_state('binary_sensor.tai_khoan_chung_du_lieu_cu', 'on') %}
+              ⚠️ Dữ liệu ngân hàng chưa cập nhật hơn 2 ngày.
+              {% endif %}
+
+              Kỳ {{ state_attr(s, 'cycleStart') }} → {{ state_attr(s, 'cycleEnd') }},
+              còn **{{ states('sensor.ngan_sach_so_ngay_con_lai_cua_ky') }} ngày**.
+          - type: glance
+            show_name: true
+            show_state: true
+            entities:
+              - entity: sensor.tai_khoan_chung_tien_vao_ky_nay
+                name: Tiền vào
+              - entity: sensor.tai_khoan_chung_tien_ra_ky_nay
+                name: Tiền ra
+              - entity: sensor.tai_khoan_chung_con_lai_cua_ky
+                name: Chênh lệch
+      - type: history-graph
+        title: Số dư 30 ngày
+        hours_to_show: 720
+        entities:
+          - sensor.tai_khoan_chung_so_du
+      - type: markdown
+        title: Hạn mức chi kỳ này
+        content: |
+          {% set ls = state_attr('sensor.tai_khoan_chung_so_du', 'limits') | default([], true) %}
+          {% if ls | count == 0 %}Chưa đặt hạn mức theo mục trong tab Ngân sách.{% endif %}
+          {% for l in ls %}
+          {% set p = [l.percent, 100] | min %}
+          {% set n = (p / 10) | int %}
+          {{ '🟥' if l.percent >= 100 else ('🟧' if l.percent >= 80 else '🟩') }} **{{ l.name }}** — {{ l.percent }}%<br>
+          {{ '▓' * n }}{{ '░' * (10 - n) }}<br>
+          {{ '{:,.0f}'.format(l.spent).replace(',', '.') }} / {{ '{:,.0f}'.format(l.limit).replace(',', '.') }} đ
+
+          {% endfor %}
+      - type: markdown
+        title: Sắp tới (theo kế hoạch ngân sách)
+        content: |
+          {% set us = state_attr('sensor.tai_khoan_chung_so_du', 'upcoming') | default([], true) %}
+          {% if us | count == 0 %}Không có khoản nào sắp tới.{% endif %}
+          {% for u in us %}
+          - {{ u.date[8:10] }}/{{ u.date[5:7] }} · {{ '⬇️ nhận' if u.direction == 'in' else '⬆️ chi' }}
+            **{{ '{:,.0f}'.format(u.amount).replace(',', '.') }} đ** — {{ u.name }}
+          {% endfor %}
+  - title: Xe
+    path: xe
+    icon: mdi:motorbike
+    cards:
+      - type: entity
+        entity: sensor.xe_viec_can_lam
+        name: Việc cần làm cho xe
+        icon: mdi:wrench-clock
+      - type: markdown
+        title: Nhắc bảo dưỡng (14 ngày / 500 km tới)
+        content: |
+          {% set rs = state_attr('sensor.xe_viec_can_lam', 'reminders') | default([], true) %}
+          {% if rs | selectattr('attention') | list | count == 0 %}✅ Không có việc nào cần làm sớm.{% endif %}
+          {% for r in rs if r.attention %}
+          {{ '🔴' if r.urgency == 'past_due' else '🟠' }} **{{ r.vehicle }}** — {{ r.description }}<br>
+          {%- if r.dueInDays is not none %}
+          {{ 'Quá hạn ' ~ (-r.dueInDays) ~ ' ngày' if r.dueInDays < 0 else 'Còn ' ~ r.dueInDays ~ ' ngày' }} ({{ r.dueDate }})<br>
+          {%- endif %}
+          {%- if r.dueInDistance is not none %}
+          {{ 'Quá ' ~ (-r.dueInDistance) ~ ' km' if r.dueInDistance < 0 else 'Còn ' ~ r.dueInDistance ~ ' km' }} (mốc {{ r.dueOdometer }} km)
+          {%- endif %}
+
+          {% endfor %}
+      - type: markdown
+        title: Các việc chưa tới hạn
+        content: |
+          {% set rs = state_attr('sensor.xe_viec_can_lam', 'reminders') | default([], true) %}
+          {% for r in rs if not r.attention %}
+          - {{ r.vehicle }} — {{ r.description }}
+            {%- if r.dueDate %} · {{ r.dueDate }}{% endif %}
+            {%- if r.dueOdometer %} · {{ r.dueOdometer }} km{% endif %}
+          {% endfor %}

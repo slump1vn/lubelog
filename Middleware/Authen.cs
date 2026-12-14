@@ -71,8 +71,13 @@ namespace CarCareTracker.Middleware
                 }
                 else if (request_header.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
                 {
-                    //access token from the app's OAuth sign-in (RFC 6750).
-                    return AuthenticateBearer(request_header.ToString()["Bearer ".Length..].Trim());
+                    //access token from the app's OAuth sign-in (RFC 6750), or a read-only Home Assistant token.
+                    var bearer = request_header.ToString()["Bearer ".Length..].Trim();
+                    if (bearer.StartsWith(SessionRules.IntegrationPrefix, StringComparison.Ordinal))
+                    {
+                        return AuthenticateIntegration(bearer);
+                    }
+                    return AuthenticateBearer(bearer);
                 }
                 else if (!string.IsNullOrWhiteSpace(request_header))
                 {
@@ -208,6 +213,29 @@ namespace CarCareTracker.Middleware
                 }
                 return AuthenticateResult.Fail("Invalid credentials");
             }
+        }
+        private AuthenticateResult AuthenticateIntegration(string token)
+        {
+            var context = _httpContext.HttpContext;
+            //a Home Assistant token is read-only and works on nothing but /api/v1/ha/, so a leaked one reveals no more than that.
+            if (context == null || !context.Request.Path.StartsWithSegments("/api/v1/ha") || !HttpMethods.IsGet(context.Request.Method))
+            {
+                return AuthenticateResult.Fail("This token only reads /api/v1/ha/.");
+            }
+            var session = _sessionLogic.GetActiveIntegrationSession(token, context);
+            if (session == null || !_loginLogic.CheckIfUserIsValid(session.UserId))
+            {
+                return AuthenticateResult.Fail("Invalid or expired token.");
+            }
+            var appIdentity = new ClaimsIdentity("Custom");
+            appIdentity.AddClaims(new List<Claim>
+            {
+                new(ClaimTypes.Name, session.UserName),
+                new(ClaimTypes.NameIdentifier, session.UserId.ToString()),
+                new(ClaimTypes.Role, "IntegrationAuth"),
+                new(LoginSecurity.SessionClaim, session.Id.ToString())
+            });
+            return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(appIdentity), Scheme.Name));
         }
         private AuthenticateResult AuthenticateBearer(string accessToken)
         {
