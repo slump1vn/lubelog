@@ -103,6 +103,8 @@ namespace CarCareTracker.Models.Api
     {
         public DateTime GeneratedAtUtc { get; set; }
         public DateOnly Today { get; set; }
+        /// <summary>True when this token may finish and reopen tasks.</summary>
+        public bool CanComplete { get; set; }
         public int OpenCount { get; set; }
         public int TodayCount { get; set; }
         public int OverdueCount { get; set; }

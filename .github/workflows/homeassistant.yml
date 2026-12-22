@@ -1,0 +1,34 @@
+name: Home Assistant integration
+
+on:
+  push:
+    paths:
+      - "homeassistant/**"
+      - ".github/workflows/homeassistant.yml"
+  pull_request:
+    paths:
+      - "homeassistant/**"
+      - ".github/workflows/homeassistant.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: homeassistant
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      # Runs against a real Home Assistant core, with a fake server.
+      - run: pip install -r tests/requirements.txt
+
+      - run: python -m pytest

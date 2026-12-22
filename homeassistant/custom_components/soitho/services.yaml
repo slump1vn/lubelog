@@ -1,0 +1,7 @@
+complete_task:
+  fields:
+    uid:
+      required: true
+      example: "12:2026-12-24"
+      selector:
+        text:

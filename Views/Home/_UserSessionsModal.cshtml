@@ -28,6 +28,10 @@
                         }
                     </div>
                     <div class="text-muted">@T("Last active"): <time class="budget-time" datetime="@Utc(session.LastSeenUtc)">@session.LastSeenUtc.ToString("u")</time> · @session.LastAddress</div>
+                    @if (session.CanCompleteTasks)
+                    {
+                        <div class="text-muted">@T("Can mark shared tasks as done")</div>
+                    }
                     <div class="text-muted">@T("Signed in"): <time class="budget-time" datetime="@Utc(session.CreatedUtc)">@session.CreatedUtc.ToString("u")</time></div>
                 </div>
                 @if (!session.IsCurrent)
@@ -40,7 +44,11 @@
 </div>
 <div class="modal-body border-top">
     <div class="fw-semibold small"><i class="bi bi-house-gear me-1"></i>@T("Home Assistant")</div>
-    <p class="small text-muted mb-2">@T("A read-only code for Home Assistant. It can only read the finance summary and vehicle reminders, never change anything. You can sign it out in the list above.")</p>
+    <p class="small text-muted mb-2">@T("A read-only code for Home Assistant. It can only read the finance summary, vehicle reminders and shared tasks. You can sign it out in the list above.")</p>
+    <div class="form-check small mb-2">
+        <input class="form-check-input" type="checkbox" id="homeAssistantCanComplete" onchange="$('#homeAssistantTokenResult').addClass('d-none')">
+        <label class="form-check-label" for="homeAssistantCanComplete">@T("Also let it mark shared tasks as done (for the tablet and notification buttons)")</label>
+    </div>
     <button type="button" class="btn btn-sm btn-outline-primary" onclick="createHomeAssistantToken()">@T("Create a code for Home Assistant")</button>
     <div id="homeAssistantTokenResult" class="mt-2 d-none">
         <div class="small text-danger">@T("Copy it now. It is shown only once.")</div>

@@ -6,7 +6,7 @@ namespace CarCareTracker.Models
         Browser = 0,
         /// <summary>Signed in from a native app through OAuth; holds a refresh token.</summary>
         App = 1,
-        /// <summary>A long-lived read-only token for a home automation (Home Assistant); only works on /api/v1/ha/.</summary>
+        /// <summary>A long-lived token for a home automation (Home Assistant); only works on /api/v1/ha/ and is read-only unless it was made to tick tasks.</summary>
         Integration = 2
     }
     /// <summary>
@@ -35,6 +35,8 @@ namespace CarCareTracker.Models
         public string EmailAddress { get; set; } = string.Empty;
         public bool IsAdmin { get; set; }
         public bool IsRootUser { get; set; }
+        /// <summary>Only for a Home Assistant token: it may also mark shared tasks as done and undo that, nothing else.</summary>
+        public bool CanCompleteTasks { get; set; }
         public DateTime CreatedUtc { get; set; }
         public DateTime LastSeenUtc { get; set; }
         public DateTime ExpiresUtc { get; set; }
@@ -52,5 +54,6 @@ namespace CarCareTracker.Models
         public DateTime LastSeenUtc { get; set; }
         public DateTime ExpiresUtc { get; set; }
         public bool IsCurrent { get; set; }
+        public bool CanCompleteTasks { get; set; }
     }
 }

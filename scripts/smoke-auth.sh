@@ -88,6 +88,11 @@ curl -sf -H "$AUTH" "$BASE/api/v1/tasks" | json '(len(d["open"]), len(d["done"])
 HA="$(curl -sf -b "$WEB" -X POST "$BASE/Home/CreateHomeAssistantToken" | json 'd["message"]')"
 curl -sf -H "Authorization: Bearer $HA" "$BASE/api/v1/ha/tasks" | json 'd["openCount"]' | grep -q 1 || fail "Home Assistant tasks"
 [ "$(status -H "Authorization: Bearer $HA" "$BASE/api/v1/tasks")" = 401 ] || fail "a Home Assistant code read the app API"
+[ "$(status -X POST -H "Authorization: Bearer $HA" -H "$JSON" -d '{"occurrence":"2030-02-28"}' "$BASE/api/v1/ha/tasks/$ID/complete")" = 401 ] || fail "a read-only Home Assistant code finished a task"
+HA2="$(curl -sf -b "$WEB" -X POST "$BASE/Home/CreateHomeAssistantToken" -d canCompleteTasks=true | json 'd["message"]')"
+for i in 1 2; do [ "$(status -X POST -H "Authorization: Bearer $HA2" -H "$JSON" -d '{"occurrence":"2030-02-28"}' "$BASE/api/v1/ha/tasks/$ID/complete")" = 204 ] || fail "Home Assistant complete $i"; done
+[ "$(status -X POST -H "Authorization: Bearer $HA2" -H "$JSON" -d '{"occurrence":"2030-02-28"}' "$BASE/api/v1/ha/tasks/$ID/reopen")" = 204 ] || fail "Home Assistant reopen"
+[ "$(status -X POST -H "Authorization: Bearer $HA2" -H "$JSON" -d "$TASK" "$BASE/api/v1/tasks")" = 401 ] || fail "a Home Assistant code added a task"
 [ "$(status -X DELETE -H "$AUTH" "$BASE/api/v1/tasks/$ID")" = 204 ] || fail "delete task"
 pass "shared tasks for the app and Home Assistant"
 

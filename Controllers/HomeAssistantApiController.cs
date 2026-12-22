@@ -10,8 +10,9 @@ using System.Security.Claims;
 namespace CarCareTracker.Controllers
 {
     /// <summary>
-    /// Read-only views for Home Assistant. They answer only to a Home Assistant token (made on the website under
-    /// "Thiết bị đang đăng nhập"), which works on GET /api/v1/ha/* and nowhere else. See docs/HOME-ASSISTANT.md.
+    /// Views for Home Assistant. They answer only to a Home Assistant token (made on the website under
+    /// "Thiết bị đang đăng nhập"), which works on /api/v1/ha/* and nowhere else. The only change it can make, when the
+    /// person allowed it for that token, is finishing or reopening a shared task. See docs/HOME-ASSISTANT.md.
     /// </summary>
     [ApiController]
     [Authorize(Roles = "IntegrationAuth")]
@@ -96,8 +97,31 @@ namespace CarCareTracker.Controllers
         [HttpGet("tasks")]
         public ActionResult<HaTasksDto> Tasks()
         {
-            return _taskLogic.GetForHomeAssistant(UserId);
+            var tasks = _taskLogic.GetForHomeAssistant(UserId);
+            tasks.CanComplete = User.IsInRole("IntegrationTasks");
+            return tasks;
         }
+        /// <summary>Finishes one occurrence; pressing twice counts once.</summary>
+        [Authorize(Roles = "IntegrationTasks")]
+        [HttpPost("tasks/{id:int}/complete")]
+        public ActionResult CompleteTask(int id, [FromBody] TaskOccurrenceRequest request)
+        {
+            return Answer(_taskLogic.SetDoneFromHomeAssistant(UserId, id, request.Occurrence, true));
+        }
+        /// <summary>Undoes the newest completion.</summary>
+        [Authorize(Roles = "IntegrationTasks")]
+        [HttpPost("tasks/{id:int}/reopen")]
+        public ActionResult ReopenTask(int id, [FromBody] TaskOccurrenceRequest request)
+        {
+            return Answer(_taskLogic.SetDoneFromHomeAssistant(UserId, id, request.Occurrence, false));
+        }
+        private ActionResult Answer(TaskResult result) => result.Outcome switch
+        {
+            TaskOutcome.Ok => NoContent(),
+            TaskOutcome.NotFound => Problem(statusCode: StatusCodes.Status404NotFound, title: "Task not found"),
+            TaskOutcome.Conflict => Problem(statusCode: StatusCodes.Status409Conflict, title: "Task has moved on", detail: result.Message),
+            _ => Problem(statusCode: StatusCodes.Status500InternalServerError, title: "Could not save the task")
+        };
         private List<HaReminderDto> GetReminders(int withinDays, int withinDistance)
         {
             var vehicles = _userLogic.FilterUserVehicles(_vehicleData.GetVehicles(), UserId);

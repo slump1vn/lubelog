@@ -1,0 +1,120 @@
+# Sói & Thỏ – thông báo Việc nhà. Cần cài tích hợp custom_components/soitho trước (docs/HOME-ASSISTANT.md).
+# Chép vào <config>/packages/soitho_viec_nha.yaml.
+#
+# Chỉ cần sửa MỘT chỗ: bảng "phones" ngay dưới đây.
+#   Bên trái: tên từng người đúng như trong app (tab Việc nhà, phần "Việc của …" hoặc "Người làm").
+#   Bên phải: dịch vụ thông báo của điện thoại người đó
+#   (Công cụ nhà phát triển → Hành động → gõ "notify.mobile_app").
+
+script:
+  soitho_bao_viec:
+    alias: "Sói & Thỏ – Gửi thông báo việc nhà"
+    description: "Gửi cho một người. Có uid thì thêm nút Xong."
+    mode: queued
+    max: 20
+    fields:
+      member:
+        description: "Tên người nhận, như trong app"
+      title:
+        description: "Tiêu đề"
+      message:
+        description: "Nội dung"
+      tag:
+        description: "Thông báo cùng tag thay thế nhau"
+      uid:
+        description: "Việc để nút Xong đánh dấu (không bắt buộc)"
+    sequence:
+      - variables:
+          phones:
+            "Sói": notify.mobile_app_iphone_soi
+            "Thỏ": notify.mobile_app_iphone_tho
+      - condition: template
+        value_template: "{{ member in phones }}"
+      - action: "{{ phones[member] }}"
+        data:
+          title: "{{ title }}"
+          message: "{{ message }}"
+          data:
+            tag: "{{ tag }}"
+            group: soitho-viec-nha
+            url: "/lovelace-soitho/viec-nha"
+            clickAction: "/lovelace-soitho/viec-nha"
+            actions: "{{ [{'action': 'SOITHO_XONG|' ~ uid, 'title': 'Xong'}] if uid | default('') else [] }}"
+
+automation:
+  - id: soitho_task_digest
+    alias: "Sói & Thỏ – Việc nhà mỗi sáng"
+    description: "7:00: mỗi người nhận việc hôm nay và việc quá hạn của mình. Không có việc thì không báo."
+    mode: single
+    triggers:
+      - trigger: time
+        at: "07:00:00"
+    actions:
+      - repeat:
+          for_each: >
+            {{ (state_attr('sensor.soitho_viec_hom_nay', 'digest') or {}).items()
+               | selectattr(1) | map('list') | list }}
+          sequence:
+            - action: script.soitho_bao_viec
+              data:
+                member: "{{ repeat.item[0] }}"
+                title: "📋 Việc hôm nay"
+                message: "{{ repeat.item[1] }}"
+                tag: soitho-viec-sang
+
+  - id: soitho_task_reminder
+    alias: "Sói & Thỏ – Nhắc việc đúng giờ"
+    description: "Chỉ gửi cho người đã chọn nhắc qua Home Assistant (tab Việc nhà, mục Nhắc việc của tôi)."
+    mode: queued
+    max: 20
+    triggers:
+      - trigger: event
+        event_type: soitho_task_reminder
+    actions:
+      - repeat:
+          for_each: "{{ trigger.event.data.members }}"
+          sequence:
+            - action: script.soitho_bao_viec
+              data:
+                member: "{{ repeat.item }}"
+                title: "⏰ {{ trigger.event.data.title }}"
+                message: "Hạn {{ trigger.event.data.text }}"
+                tag: "soitho-viec-{{ trigger.event.data.uid }}"
+                uid: "{{ trigger.event.data.uid }}"
+
+  - id: soitho_task_assigned
+    alias: "Sói & Thỏ – Có việc mới"
+    description: "Báo cho người được giao, không báo cho người vừa tạo việc."
+    mode: queued
+    max: 20
+    triggers:
+      - trigger: event
+        event_type: soitho_task_assigned
+    actions:
+      - repeat:
+          for_each: "{{ trigger.event.data.members }}"
+          sequence:
+            - action: script.soitho_bao_viec
+              data:
+                member: "{{ repeat.item }}"
+                title: "🆕 {{ trigger.event.data.created_by }} thêm việc mới"
+                message: >-
+                  {{ trigger.event.data.title }}
+                  {%- set due = trigger.event.data.due %}
+                  {%- if due %} ({{ due[8:10] }}/{{ due[5:7] }}{{ ' ' ~ due[11:16] if due | length > 10 }}){% endif %}
+                tag: "soitho-viec-moi-{{ trigger.event.data.uid }}"
+
+  - id: soitho_task_done_button
+    alias: "Sói & Thỏ – Nút Xong trên thông báo"
+    mode: queued
+    max: 20
+    triggers:
+      - trigger: event
+        event_type: mobile_app_notification_action
+    conditions:
+      - condition: template
+        value_template: "{{ (trigger.event.data.action | default('')).startswith('SOITHO_XONG|') }}"
+    actions:
+      - action: soitho.complete_task
+        data:
+          uid: "{{ trigger.event.data.action.split('|')[1] }}"

@@ -769,7 +769,7 @@ function endUserSession(sessionId) {
     });
 }
 function createHomeAssistantToken() {
-    $.post('/Home/CreateHomeAssistantToken', function (data) {
+    $.post('/Home/CreateHomeAssistantToken', { canCompleteTasks: $('#homeAssistantCanComplete').is(':checked') }, function (data) {
         if (data.success) {
             $('#homeAssistantToken').val(data.message);
             $('#homeAssistantTokenResult').removeClass('d-none');

@@ -281,6 +281,20 @@ namespace CarCareTracker.Tests
             Assert.Equal(TaskOutcome.NotFound, logic.SetDeleted(9, "Khách", id, true).Outcome);
         }
         [Fact]
+        public void HomeAssistantFinishesAndReopensOnlyWhatItSees()
+        {
+            var logic = Logic();
+            var id = logic.Add(2, "Sói", new TaskInput { Title = "Đi chợ" }, null).Task!.Id;
+            var hidden = logic.Add(2, "Sói", new TaskInput { Title = "Quà", HideFromHomeAssistant = true }, null).Task!.Id;
+            Assert.True(logic.SetDoneFromHomeAssistant(3, id, "", true).Success);
+            Assert.True(logic.SetDoneFromHomeAssistant(3, id, "", true).Success);
+            Assert.Equal("Home Assistant", Assert.Single(logic.GetList(2).Done).CompletedBy);
+            Assert.True(logic.SetDoneFromHomeAssistant(3, id, "", false).Success);
+            Assert.Empty(logic.GetList(2).Done);
+            Assert.Equal(TaskOutcome.NotFound, logic.SetDoneFromHomeAssistant(3, hidden, "", true).Outcome);
+            Assert.Equal(TaskOutcome.NotFound, logic.SetDoneFromHomeAssistant(9, id, "", true).Outcome);
+        }
+        [Fact]
         public void ADeletedTaskCanBePutBack()
         {
             var logic = Logic();

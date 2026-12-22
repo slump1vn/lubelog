@@ -217,15 +217,19 @@ namespace CarCareTracker.Middleware
         private AuthenticateResult AuthenticateIntegration(string token)
         {
             var context = _httpContext.HttpContext;
-            //a Home Assistant token is read-only and works on nothing but /api/v1/ha/, so a leaked one reveals no more than that.
-            if (context == null || !context.Request.Path.StartsWithSegments("/api/v1/ha") || !HttpMethods.IsGet(context.Request.Method))
+            //checked before the token is looked up, so elsewhere even a genuine one gives nothing away.
+            if (context == null || !SessionRules.IntegrationMayCall(context.Request.Method, context.Request.Path, canCompleteTasks: true))
             {
-                return AuthenticateResult.Fail("This token only reads /api/v1/ha/.");
+                return AuthenticateResult.Fail("This token only works on /api/v1/ha/.");
             }
             var session = _sessionLogic.GetActiveIntegrationSession(token, context);
             if (session == null || !_loginLogic.CheckIfUserIsValid(session.UserId))
             {
                 return AuthenticateResult.Fail("Invalid or expired token.");
+            }
+            if (!SessionRules.IntegrationMayCall(context.Request.Method, context.Request.Path, session.CanCompleteTasks))
+            {
+                return AuthenticateResult.Fail("This token is read-only.");
             }
             var appIdentity = new ClaimsIdentity("Custom");
             appIdentity.AddClaims(new List<Claim>
@@ -233,6 +237,7 @@ namespace CarCareTracker.Middleware
                 new(ClaimTypes.Name, session.UserName),
                 new(ClaimTypes.NameIdentifier, session.UserId.ToString()),
                 new(ClaimTypes.Role, "IntegrationAuth"),
+                new(ClaimTypes.Role, session.CanCompleteTasks ? "IntegrationTasks" : "IntegrationReadOnly"),
                 new(LoginSecurity.SessionClaim, session.Id.ToString())
             });
             return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(appIdentity), Scheme.Name));

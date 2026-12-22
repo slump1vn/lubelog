@@ -18,3 +18,13 @@ Hợp đồng: `wwwroot/api/openapi-v1.json` (`/api/v1/tasks`) và `wwwroot/api/
 - Thêm: gửi `Idempotency-Key` (UUID) để gửi lại không tạo việc trùng.
 - Sửa: gửi `If-Match: "<version>"`; `412` nghĩa là người kia vừa sửa.
 - Xong, hoàn tác: gửi `{"occurrence": "yyyy-MM-dd"}`; `409` nghĩa là việc đã chuyển sang lượt khác.
+
+Home Assistant chỉ đọc danh sách, và đánh dấu xong hoặc hoàn tác khi mã được cho phép: xem [HOME-ASSISTANT.md](HOME-ASSISTANT.md).
+
+## App điện thoại
+
+- Tab **Việc nhà**, và thẻ **Việc hôm nay** ở Tổng quan.
+- App hẹn sẵn tối đa 50 lần nhắc gần nhất trong máy (iOS chỉ giữ 64), nên nhắc được cả khi mất mạng. Lịch nhắc được làm mới mỗi lần mở app: việc người kia vừa thêm chỉ được hẹn sau khi mở app.
+- Android hỏi quyền "Chuông báo và lời nhắc". Không cho phép thì vẫn nhắc nhưng có thể trễ.
+- Nút trên thông báo: **Xong** (mở app rồi đánh dấu), **Nhắc lại sau 1 giờ** (không cần mở app).
+- Đăng xuất thì xoá hết lịch nhắc trong máy.

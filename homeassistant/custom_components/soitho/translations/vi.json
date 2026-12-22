@@ -1,0 +1,109 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kết nối app Sói & Thỏ",
+        "data": {
+          "url": "Địa chỉ app",
+          "token": "Mã Home Assistant"
+        },
+        "data_description": {
+          "url": "Ví dụ http://192.168.100.121:8080",
+          "token": "Tạo trên web: Tài khoản → Thiết bị đang đăng nhập → Home Assistant. Tích ô cho phép bấm Xong nếu muốn tích việc từ tablet."
+        }
+      },
+      "reconfigure": {
+        "title": "Đổi địa chỉ hoặc mã",
+        "data": {
+          "url": "Địa chỉ app",
+          "token": "Mã Home Assistant"
+        },
+        "data_description": {
+          "url": "Ví dụ http://192.168.100.121:8080",
+          "token": "Tạo trên web: Tài khoản → Thiết bị đang đăng nhập → Home Assistant. Tích ô cho phép bấm Xong nếu muốn tích việc từ tablet."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Cần mã mới",
+        "description": "Mã cũ đã hết hạn hoặc đã bị đăng xuất.",
+        "data": {
+          "token": "Mã Home Assistant"
+        },
+        "data_description": {
+          "token": "Tạo trên web: Tài khoản → Thiết bị đang đăng nhập → Home Assistant. Tích ô cho phép bấm Xong nếu muốn tích việc từ tablet."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Địa chỉ phải bắt đầu bằng http:// hoặc https://",
+      "invalid_auth": "Mã sai, đã hết hạn hoặc đã bị đăng xuất",
+      "cannot_connect": "Không kết nối được app. Kiểm tra địa chỉ, và app đã có tính năng việc nhà chưa"
+    },
+    "abort": {
+      "already_configured": "Đã thêm app này rồi",
+      "reauth_successful": "Đã lưu mã mới",
+      "reconfigure_successful": "Đã lưu"
+    }
+  },
+  "entity": {
+    "todo": {
+      "all": {
+        "name": "Việc chung"
+      },
+      "overdue": {
+        "name": "Quá hạn"
+      },
+      "today": {
+        "name": "Hôm nay"
+      },
+      "week": {
+        "name": "7 ngày tới"
+      },
+      "member": {
+        "name": "Việc của {name}"
+      }
+    },
+    "sensor": {
+      "today": {
+        "name": "Số việc hôm nay",
+        "unit_of_measurement": "việc"
+      },
+      "overdue": {
+        "name": "Số việc quá hạn",
+        "unit_of_measurement": "việc"
+      },
+      "next_reminder": {
+        "name": "Lần nhắc tiếp theo"
+      }
+    }
+  },
+  "services": {
+    "complete_task": {
+      "name": "Đánh dấu xong",
+      "description": "Đánh dấu xong một lượt của việc nhà, dùng cho nút trong thông báo.",
+      "fields": {
+        "uid": {
+          "name": "UID",
+          "description": "UID trong sự kiện nhắc việc."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "read_only": {
+      "message": "Mã Home Assistant này chỉ được xem. Tạo mã mới có tích ô cho phép bấm Xong."
+    },
+    "moved_on": {
+      "message": "Việc này đã đổi hoặc không còn nữa. Danh sách vừa được tải lại."
+    },
+    "not_saved": {
+      "message": "Chưa lưu được: không kết nối được app."
+    },
+    "edit_elsewhere": {
+      "message": "Sửa nội dung việc trên web hoặc app Sói & Thỏ."
+    },
+    "not_loaded": {
+      "message": "Tích hợp Sói & Thỏ chưa chạy."
+    }
+  }
+}

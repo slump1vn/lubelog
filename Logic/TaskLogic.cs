@@ -23,6 +23,8 @@ namespace CarCareTracker.Logic
         TaskResult SetDeleted(int userId, string userName, int id, bool deleted);
         bool SaveSettings(int userId, string? reminderChannel);
         HaTasksDto GetForHomeAssistant(int userId);
+        /// <summary>Finishes or reopens a task from Home Assistant. Tasks hidden from it are not found.</summary>
+        TaskResult SetDoneFromHomeAssistant(int userId, int id, string? occurrence, bool done);
     }
     public class TaskLogic : ITaskLogic
     {
@@ -186,6 +188,17 @@ namespace CarCareTracker.Logic
         {
             var householdId = _budgetLogic.GetHouseholdId(userId);
             return TaskRules.ToHomeAssistant(_taskData.GetTasks(householdId), Members(householdId), Now);
+        }
+        public TaskResult SetDoneFromHomeAssistant(int userId, int id, string? occurrence, bool done)
+        {
+            var task = _taskData.GetTask(_budgetLogic.GetHouseholdId(userId), id);
+            if (task == null || task.HideFromHomeAssistant)
+            {
+                return Missing;
+            }
+            //anybody can press the tablet, so the list names Home Assistant and not the owner of the token.
+            const string name = "Home Assistant";
+            return done ? Complete(userId, name, id, occurrence) : Reopen(userId, name, id, occurrence);
         }
     }
 }

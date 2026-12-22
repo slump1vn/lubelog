@@ -1,11 +1,12 @@
 # Tích hợp Home Assistant
 
-Home Assistant (HA) **chỉ đọc** từ app này: hiện dashboard tài chính của tài khoản chung, và nhắc thay dầu, bảo dưỡng xe qua thông báo trên iPhone. HA không ghi, không sửa được gì trong app.
+Home Assistant (HA) đọc từ app này để hiện dashboard tài chính của tài khoản chung, nhắc thay dầu, bảo dưỡng xe, và hiện **việc nhà** trên tablet, điện thoại. HA không sửa được gì trong app, trừ một việc duy nhất nếu bạn cho phép khi tạo mã: đánh dấu xong (và hoàn tác) việc nhà.
 
 ```
  Home Assistant (192.168.20.3) --GET, Bearer hass_…--> app (192.168.100.121:8080)
    rest sensor, 10 phút/lần          /api/v1/ha/summary   (tài chính + nhắc xe, 1 lần gọi)
    dashboard "Sói & Thỏ"             /api/v1/ha/reminders (chỉ phần xe)
+   tích hợp soitho, 1 phút/lần      /api/v1/ha/tasks     (việc nhà)
    thông báo qua app HA Companion
 ```
 
@@ -13,7 +14,7 @@ Hợp đồng API: [`wwwroot/api/openapi-ha.json`](../wwwroot/api/openapi-ha.jso
 
 ## Bảo mật (đọc trước)
 
-- Mã truy cập của HA là loại **riêng, chỉ đọc**: dạng `hass_<số>.<chuỗi ngẫu nhiên>`, dài hạn (1 năm), chỉ dùng được cho `GET /api/v1/ha/*`. Với mọi đường dẫn khác (trang web, `/api/v1/finance/*`, ghi dữ liệu) nó đều bị từ chối `401`.
+- Mã truy cập của HA là loại **riêng, mặc định chỉ đọc**: dạng `hass_<số>.<chuỗi ngẫu nhiên>`, dài hạn (1 năm), chỉ dùng được cho `GET /api/v1/ha/*`. Nếu khi tạo bạn tích ô cho phép bấm Xong, mã dùng thêm được đúng hai lệnh `POST /api/v1/ha/tasks/{id}/complete` và `/reopen`. Mã đã tạo trước đây vẫn chỉ đọc. Với mọi đường dẫn khác (trang web, `/api/v1/finance/*`, ghi dữ liệu) nó đều bị từ chối `401`.
 - Server chỉ lưu **băm SHA-256** của mã, không lưu mã. Mã hiện **một lần duy nhất** khi tạo.
 - Không có số tài khoản ngân hàng trong dữ liệu trả về. Số dư, thu chi, hạn mức và nhắc xe thì có, nên **ai vào được HA đều thấy**. Hãy giữ HA sau đăng nhập mạnh, và đừng chia sẻ dashboard này cho khách.
 - Mã nằm trong `secrets.yaml` của HA. Đừng dán vào chat, ảnh chụp màn hình hay git.
@@ -23,7 +24,7 @@ Hợp đồng API: [`wwwroot/api/openapi-ha.json`](../wwwroot/api/openapi-ha.jso
 
 ## Cài đặt (khoảng 10 phút)
 
-1. **Tạo mã.** Đăng nhập web, mở **Tài khoản → Thiết bị đang đăng nhập**, kéo xuống mục *Home Assistant*, bấm **Create a code for Home Assistant**, sao chép mã ngay.
+1. **Tạo mã.** Đăng nhập web, mở **Tài khoản → Thiết bị đang đăng nhập**, kéo xuống mục *Home Assistant*, bấm **Tạo mã cho Home Assistant**, sao chép mã ngay.
 2. **Thêm vào `secrets.yaml` của HA** (mẫu ở `homeassistant/secrets.example.yaml`):
    ```yaml
    soitho_summary_url: "http://192.168.100.121:8080/api/v1/ha/summary?withinDays=14&withinKm=500"
@@ -59,6 +60,39 @@ $plain = [System.Net.NetworkCredential]::new("", $t).Password
 Invoke-RestMethod "http://192.168.100.121:8080/api/v1/ha/summary" -Headers @{ Authorization = "Bearer $plain" }
 ```
 
+## Việc nhà trên tablet và điện thoại
+
+Phần này dùng một tích hợp riêng trong `homeassistant/custom_components/soitho`, tạo danh sách việc (to-do) gốc của HA để chạm là xong. Cần HA 2026.2 trở lên và app đã có tab **Việc nhà**.
+
+1. **Tạo mã mới**: web → **Tài khoản → Thiết bị đang đăng nhập** → tích ô *Cho phép bấm Xong việc nhà* → **Tạo mã cho Home Assistant**. Mã cũ của phần tài chính cứ để nguyên.
+2. Chép thư mục `homeassistant/custom_components/soitho` vào `<config>/custom_components/soitho`, rồi **khởi động lại HA**.
+3. **Cài đặt → Thiết bị & dịch vụ → Thêm tích hợp → Sói & Thỏ**. Điền địa chỉ app (ví dụ `http://192.168.100.121:8080`) và mã ở bước 1.
+4. Chép `homeassistant/packages/soitho_viec_nha.yaml` vào `<config>/packages/`. Sửa bảng `phones` ở đầu file: bên trái là tên từng người **đúng như trong app**, bên phải là dịch vụ thông báo của điện thoại người đó.
+5. Chép lại `homeassistant/dashboards/soitho.yaml` (có thêm trang **Việc nhà**), kiểm tra cấu hình, rồi khởi động lại HA.
+6. Mỗi người muốn HA nhắc đúng giờ thì vào web hoặc app Sói & Thỏ, tab **Việc nhà → Nhắc việc của tôi**, chọn **Home Assistant**. Mặc định là app. iPhone nên chọn Home Assistant.
+7. Trên tablet, mở `/lovelace-soitho/viec-nha`. Chạm một việc để xong, chạm lại để hoàn tác. Thêm và sửa việc thì làm trên web hoặc app.
+
+| Thực thể | Ý nghĩa |
+|---|---|
+| `todo.soitho_viec_chung` | Tất cả việc, kể cả việc vừa xong hôm nay |
+| `todo.soitho_viec_cua_<tên>` | Việc của từng người, gồm cả việc chung cho cả hai |
+| `todo.soitho_qua_han`, `todo.soitho_hom_nay`, `todo.soitho_bay_ngay_toi` | Chia theo hạn, dùng cho trang tablet |
+| `sensor.soitho_viec_hom_nay` | Số việc hôm nay. Thuộc tính `digest`: tóm tắt cho từng người |
+| `sensor.soitho_viec_qua_han` | Số việc quá hạn |
+| `sensor.soitho_nhac_tiep_theo` | Lần nhắc tiếp theo HA sẽ gửi |
+
+| Khi nào | Nội dung | Gửi cho |
+|---|---|---|
+| 7:00 mỗi sáng, nếu có việc | Việc hôm nay và quá hạn | từng người, chỉ việc của mình |
+| Đúng giờ nhắc | Tên việc, hạn, nút **Xong** | người làm đã chọn nhắc qua HA |
+| Trong vòng 1 phút sau khi có việc mới | Tên việc, hạn | người được giao, trừ người tạo |
+
+- Việc tích *Không hiện trên Home Assistant* không bao giờ gửi sang HA. Hãy dùng ô này cho việc riêng tư, vì ai đứng trước tablet cũng đọc được danh sách.
+- Việc bấm xong từ tablet hoặc từ nút thông báo được ghi là "Home Assistant" trong danh sách đã xong, vì HA không biết ai bấm.
+- HA tắt đúng lúc cần nhắc: nếu bật lại trong vòng 1 giờ thì vẫn nhắc bù.
+- Tự viết automation: sự kiện `soitho_task_reminder` (`uid`, `title`, `text`, `members`), `soitho_task_assigned` (thêm `created_by`, `due`), và hành động `soitho.complete_task`.
+- Chạy test của tích hợp: `cd homeassistant && pip install -r tests/requirements.txt && pytest`.
+
 ## Những gì HA nhận được
 
 | Cảm biến (entity) | Ý nghĩa |
@@ -91,5 +125,6 @@ Nhắc xe chỉ có tác dụng khi bạn đã tạo **nhắc nhở (Reminder)**
 
 - **Cảm biến "unavailable"**: xem **Cài đặt → Hệ thống → Nhật ký**. `401` nghĩa là mã sai, đã hết hạn hoặc đã bị đăng xuất; tạo mã mới. Không kết nối được nghĩa là HA không gọi được tới địa chỉ app.
 - **Số dư trống**: tài khoản chung chưa liên kết SePay hoặc ngân hàng chưa báo số dư (xem tab Ngân sách).
+- **Chạm việc nhà mà không đánh dấu được**: mã đang dùng chỉ đọc. Tạo mã mới có tích ô cho phép, rồi vào tích hợp Sói & Thỏ → ⋮ → **Cấu hình lại**.
 - **Muốn thu hồi**: bấm *Sign out* ở dòng mã trong danh sách thiết bị.
 - Mã hết hạn sau 1 năm; HA sẽ báo `401`. Tạo mã mới, thay trong `secrets.yaml`, và đăng xuất mã cũ.

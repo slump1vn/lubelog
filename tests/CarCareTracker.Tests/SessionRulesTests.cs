@@ -52,5 +52,24 @@ namespace CarCareTracker.Tests
         {
             Assert.Equal(expected, SessionRules.DescribeDevice(userAgent));
         }
+
+        [Theory]
+        [InlineData("GET", "/api/v1/ha/summary", true, true)]
+        [InlineData("GET", "/api/v1/ha/tasks", true, true)]
+        [InlineData("POST", "/api/v1/ha/tasks/5/complete", false, true)]
+        [InlineData("POST", "/api/v1/ha/tasks/5/reopen", false, true)]
+        [InlineData("POST", "/api/v1/ha/tasks", false, false)]
+        [InlineData("POST", "/api/v1/ha/tasks/5/delete", false, false)]
+        [InlineData("POST", "/api/v1/ha/summary", false, false)]
+        [InlineData("DELETE", "/api/v1/ha/tasks/5/complete", false, false)]
+        [InlineData("POST", "/api/v1/tasks/5/complete", false, false)]
+        [InlineData("GET", "/api/v1/tasks", false, false)]
+        [InlineData("GET", "/api/v1/hax/tasks", false, false)]
+        [InlineData("GET", "/", false, false)]
+        public void AHomeAssistantTokenReadsAndTicksTasksOnlyWhenAllowed(string method, string path, bool readOnly, bool ticking)
+        {
+            Assert.Equal(readOnly, SessionRules.IntegrationMayCall(method, path, false));
+            Assert.Equal(ticking, SessionRules.IntegrationMayCall(method, path, true));
+        }
     }
 }

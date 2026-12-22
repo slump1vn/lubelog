@@ -1156,5 +1156,10 @@
 "Too_many_open_tasks._Finish_or_delete_some_first": "Quá nhiều việc đang mở. Hãy làm xong hoặc xoá bớt",
 "Somebody_changed_this_task_in_the_meantime._Open_it_again_and_redo_the_change": "Có người vừa sửa việc này. Hãy mở lại rồi sửa lần nữa",
 "The_task_is_already_done": "Việc này đã xong",
-"The_task_has_moved_on._Load_the_list_again": "Việc này vừa thay đổi. Hãy tải lại danh sách"
+"The_task_has_moved_on._Load_the_list_again": "Việc này vừa thay đổi. Hãy tải lại danh sách",
+"A_read-only_code_for_Home_Assistant._It_can_only_read_the_finance_summary,_vehicle_reminders_and_shared_tasks._You_can_sign_it_out_in_the_list_above.": "Mã chỉ đọc cho Home Assistant. Mã chỉ xem được tóm tắt tài chính, nhắc xe và việc nhà. Muốn thu hồi thì đăng xuất mã trong danh sách phía trên.",
+"Also_let_it_mark_shared_tasks_as_done_(for_the_tablet_and_notification_buttons)": "Cho phép bấm Xong việc nhà (trên tablet và nút trong thông báo)",
+"Can_mark_shared_tasks_as_done": "Được bấm Xong việc nhà",
+"Create_a_code_for_Home_Assistant": "Tạo mã cho Home Assistant",
+"Copy_it_now._It_is_shown_only_once.": "Hãy sao chép ngay. Mã chỉ hiện một lần."
 }
