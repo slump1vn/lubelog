@@ -511,19 +511,24 @@ function searchTranslations() {
         $(`.lubelog-translation-row span:containsNC('${searchTerm}')`).closest('.lubelog-translation-row').show();
     }
 }
-function loadSettingsPage(pageNumber) {
-    $('[data-page-nav]').removeClass('btn-primary');
-    $('[data-page-nav]').addClass('btn-outline-primary');
-    $(`[data-page-nav="${pageNumber}"]`).removeClass('btn-outline-primary');
-    $(`[data-page-nav="${pageNumber}"]`).addClass('btn-primary');
+function loadSettingsPage(page) {
+    $('[data-page-nav]').removeClass('active').removeAttr('aria-current');
+    $(`[data-page-nav="${page}"]`).addClass('active').attr('aria-current', 'page');
     $('[data-page]').hide();
-    $(`[data-page="${pageNumber}"]`).show();
-    sessionStorage.setItem('settingsSubTab', pageNumber);
+    $(`[data-page="${page}"]`).show();
+    sessionStorage.setItem('settingsSubTab', page);
 }
 function renderSettingsSubTab() {
     let storedSubTab = sessionStorage.getItem('settingsSubTab');
     if (storedSubTab == null || storedSubTab == undefined || $(`[data-page="${storedSubTab}"]`).length == 0) {
-        storedSubTab = 1;
+        storedSubTab = 'general';
     }
     loadSettingsPage(storedSubTab);
+}
+// Jump from the settings screen to the budget configuration, which lives in the Budget tab.
+function openFinanceSettings() {
+    if (typeof applyAppModule === 'function') {
+        applyAppModule('finance');
+    }
+    openBudgetSettings();
 }

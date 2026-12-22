@@ -1161,5 +1161,19 @@
 "Also_let_it_mark_shared_tasks_as_done_(for_the_tablet_and_notification_buttons)": "Cho phép bấm Xong việc nhà (trên tablet và nút trong thông báo)",
 "Can_mark_shared_tasks_as_done": "Được bấm Xong việc nhà",
 "Create_a_code_for_Home_Assistant": "Tạo mã cho Home Assistant",
-"Copy_it_now._It_is_shown_only_once.": "Hãy sao chép ngay. Mã chỉ hiện một lần."
+"Copy_it_now._It_is_shown_only_once.": "Hãy sao chép ngay. Mã chỉ hiện một lần.",
+"Account_and_devices": "Tài khoản và thiết bị",
+"Display": "Hiển thị",
+"Numbers_and_notes": "Số và ghi chú",
+"Tabs": "Các thẻ",
+"Fuel_and_units": "Nhiên liệu và đơn vị",
+"Appearance,_language_and_number_formats_that_apply_to_the_whole_app.": "Giao diện, ngôn ngữ và định dạng số áp dụng cho cả ứng dụng.",
+"Budget_and_the_shared_bank_account.": "Ngân sách và tài khoản ngân hàng chung.",
+"Paydays,_funds,_spending_limits_and_debts_are_set_in_the_Budget_tab.": "Ngày lĩnh lương, các quỹ, hạn mức chi tiêu và khoản nợ được cài trong thẻ Ngân sách.",
+"Joint_account": "Tài khoản chung",
+"The_bank_account_is_linked_through_SePay._The_key_and_the_webhook_secret_are_kept_in_the_server_settings,_never_in_the_browser.": "Tài khoản ngân hàng được liên kết qua SePay. Khoá và mã webhook nằm trong cấu hình máy chủ, không bao giờ lưu trên trình duyệt.",
+"Garage,_record_tabs,_fuel_units_and_reminders.": "Gara, các thẻ bản ghi, đơn vị nhiên liệu và nhắc việc.",
+"Your_profile,_the_devices_signed_in_to_your_account_and_access_keys.": "Hồ sơ của bạn, các thiết bị đang đăng nhập và khoá truy cập.",
+"API_keys": "Khoá API",
+"Server-wide_settings._Only_the_root_user_can_see_this_page.": "Cấu hình toàn máy chủ. Chỉ tài khoản gốc thấy mục này."
 }
