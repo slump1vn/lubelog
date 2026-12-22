@@ -59,6 +59,9 @@ function bindTabEvent() {
             case "budget-tab":
                 loadBudget(false);
                 break;
+            case "tasks-tab":
+                loadTasks();
+                break;
             case "food-tab":
                 loadFood();
                 break;
@@ -91,6 +94,10 @@ function bindTabEvent() {
                     break;
                 case "budget-tab":
                     $("#budget-tab-pane").html("");
+                    break;
+                case "tasks-tab":
+                    hideTaskForm();
+                    $("#tasks-tab-pane").html("");
                     break;
                 case "food-tab":
                     $("#food-tab-pane").html("");
@@ -762,7 +769,7 @@ function endUserSession(sessionId) {
     });
 }
 function createHomeAssistantToken() {
-    $.post('/Home/CreateHomeAssistantToken', function (data) {
+    $.post('/Home/CreateHomeAssistantToken', { canCompleteTasks: $('#homeAssistantCanComplete').is(':checked') }, function (data) {
         if (data.success) {
             $('#homeAssistantToken').val(data.message);
             $('#homeAssistantTokenResult').removeClass('d-none');

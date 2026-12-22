@@ -96,3 +96,35 @@ views:
             {%- if r.dueDate %} · {{ r.dueDate }}{% endif %}
             {%- if r.dueOdometer %} · {{ r.dueOdometer }} km{% endif %}
           {% endfor %}
+  # Trang cho tablet treo tường và điện thoại. Cần tích hợp custom_components/soitho.
+  # Chạm một việc để đánh dấu xong, chạm lại để hoàn tác. Thêm hoặc sửa việc trên web hay app Sói & Thỏ.
+  - title: Việc nhà
+    path: viec-nha
+    icon: mdi:home-heart
+    type: sections
+    max_columns: 3
+    sections:
+      - cards:
+          - type: heading
+            heading: Quá hạn
+            icon: mdi:calendar-alert
+          - type: todo-list
+            entity: todo.soitho_qua_han
+            hide_create: true
+            item_tap_action: toggle
+      - cards:
+          - type: heading
+            heading: Hôm nay
+            icon: mdi:calendar-today
+          - type: todo-list
+            entity: todo.soitho_hom_nay
+            hide_create: true
+            item_tap_action: toggle
+      - cards:
+          - type: heading
+            heading: 7 ngày tới
+            icon: mdi:calendar-week
+          - type: todo-list
+            entity: todo.soitho_bay_ngay_toi
+            hide_create: true
+            item_tap_action: toggle

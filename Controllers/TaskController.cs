@@ -1,0 +1,90 @@
+using CarCareTracker.Helper;
+using CarCareTracker.Logic;
+using CarCareTracker.Models;
+using CarCareTracker.Models.Api;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+
+namespace CarCareTracker.Controllers
+{
+    /// <summary>The "Việc nhà" tab. Writes take JSON bodies, so a cross-site form cannot submit them.</summary>
+    [Authorize]
+    public class TaskController : Controller
+    {
+        private readonly ITaskLogic _taskLogic;
+        private readonly IConfigHelper _config;
+        private readonly ITranslationHelper _translator;
+        public TaskController(ITaskLogic taskLogic, IConfigHelper config, ITranslationHelper translator)
+        {
+            _taskLogic = taskLogic;
+            _config = config;
+            _translator = translator;
+        }
+        private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0");
+        private string UserName => User.Identity?.Name ?? string.Empty;
+        private string T(string text) => _translator.Translate(_config.GetUserConfig(User).UserLanguage, text);
+        private IActionResult Answer(TaskResult result, string message)
+        {
+            return Json(result.Success ? OperationResponse.Succeed(T(message)) : OperationResponse.Failed(result.Message.Length > 0 ? T(result.Message) : string.Empty));
+        }
+
+        [HttpGet]
+        public IActionResult Index()
+        {
+            return PartialView("_Tasks", _taskLogic.GetList(UserId));
+        }
+        /// <summary>The form to add (id 0) or change a task.</summary>
+        [HttpGet]
+        public IActionResult Form(int id)
+        {
+            var list = _taskLogic.GetList(UserId);
+            var task = list.Open.FirstOrDefault(x => x.Id == id);
+            if (id != 0 && task == null)
+            {
+                return NotFound();
+            }
+            return PartialView("_TaskForm", new TaskFormViewModel { Task = task, MyId = list.MyId, Today = list.Today, Members = list.Members });
+        }
+        [HttpPost]
+        public IActionResult Save([FromBody] TaskSaveRequest request)
+        {
+            if (request?.Task == null)
+            {
+                return BadRequest();
+            }
+            if (request.Id == 0)
+            {
+                var key = FinanceApiRules.IsWellFormedIdempotencyKey(request.Key) ? request.Key : null;
+                return Answer(_taskLogic.Add(UserId, UserName, request.Task, key), "Task added");
+            }
+            var version = $"\"{request.Version}\"";
+            return Answer(_taskLogic.Update(UserId, UserName, request.Id, request.Task, tag => tag == version), "Task saved");
+        }
+        [HttpPost]
+        public IActionResult Complete([FromBody] TaskActionRequest request)
+        {
+            return request == null ? BadRequest() : Answer(_taskLogic.Complete(UserId, UserName, request.Id, request.Occurrence), "Task done");
+        }
+        [HttpPost]
+        public IActionResult Reopen([FromBody] TaskActionRequest request)
+        {
+            return request == null ? BadRequest() : Answer(_taskLogic.Reopen(UserId, UserName, request.Id, request.Occurrence), "Task put back");
+        }
+        [HttpPost]
+        public IActionResult Delete([FromBody] TaskActionRequest request)
+        {
+            return request == null ? BadRequest() : Answer(_taskLogic.SetDeleted(UserId, UserName, request.Id, true), "Task moved to the bin");
+        }
+        [HttpPost]
+        public IActionResult Restore([FromBody] TaskActionRequest request)
+        {
+            return request == null ? BadRequest() : Answer(_taskLogic.SetDeleted(UserId, UserName, request.Id, false), "Task put back");
+        }
+        [HttpPost]
+        public IActionResult Settings([FromBody] TaskSettingsDto settings)
+        {
+            return Json(settings != null && _taskLogic.SaveSettings(UserId, settings.ReminderChannel) ? OperationResponse.Succeed(T("Saved")) : OperationResponse.Failed());
+        }
+    }
+}

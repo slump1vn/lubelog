@@ -75,6 +75,7 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["POSTGRES_CONNECTION"])){
     builder.Services.AddSingleton<IBudgetDataAccess, PGBudgetDataAccess>();
     builder.Services.AddSingleton<IBankTransactionDataAccess, PGBankTransactionDataAccess>();
     builder.Services.AddSingleton<IFoodDataAccess, PGFoodDataAccess>();
+    builder.Services.AddSingleton<ITaskDataAccess, PGTaskDataAccess>();
     builder.Services.AddSingleton<IAssistantDataAccess, PGAssistantDataAccess>();
     builder.Services.AddSingleton<IUserSessionDataAccess, PGUserSessionDataAccess>();
     builder.Services.AddSingleton<IDBHealthCheck, PGDBHealthCheck>();
@@ -106,6 +107,7 @@ else
     builder.Services.AddSingleton<IBudgetDataAccess, BudgetDataAccess>();
     builder.Services.AddSingleton<IBankTransactionDataAccess, BankTransactionDataAccess>();
     builder.Services.AddSingleton<IFoodDataAccess, FoodDataAccess>();
+    builder.Services.AddSingleton<ITaskDataAccess, TaskDataAccess>();
     builder.Services.AddSingleton<IAssistantDataAccess, AssistantDataAccess>();
     builder.Services.AddSingleton<IUserSessionDataAccess, UserSessionDataAccess>();
     builder.Services.AddSingleton<IDBHealthCheck, DBHealthCheck>();
@@ -136,6 +138,8 @@ builder.Services.AddSingleton<ISepayLogic, SepayLogic>();
 builder.Services.AddSingleton<IReconciliationLogic, ReconciliationLogic>();
 builder.Services.AddSingleton<IFoodLookup, FoodLookup>();
 builder.Services.AddSingleton<IFoodLogic, FoodLogic>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<ITaskLogic, TaskLogic>();
 builder.Services.AddSingleton<IAssistantLogic, AssistantLogic>();
 builder.Services.AddSingleton<AssistantThrottle>();
 builder.Services.AddSingleton<IReceiptLogic, ReceiptLogic>();

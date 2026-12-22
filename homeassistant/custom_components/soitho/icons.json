@@ -1,0 +1,19 @@
+{
+  "entity": {
+    "sensor": {
+      "today": { "default": "mdi:calendar-today" },
+      "overdue": { "default": "mdi:calendar-alert" },
+      "next_reminder": { "default": "mdi:bell-ring-outline" }
+    },
+    "todo": {
+      "all": { "default": "mdi:home-heart" },
+      "overdue": { "default": "mdi:calendar-alert" },
+      "today": { "default": "mdi:calendar-today" },
+      "week": { "default": "mdi:calendar-week" },
+      "member": { "default": "mdi:account-check" }
+    }
+  },
+  "services": {
+    "complete_task": { "service": "mdi:check" }
+  }
+}

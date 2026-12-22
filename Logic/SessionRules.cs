@@ -37,6 +37,25 @@ namespace CarCareTracker.Logic
         }
         /// <summary>Prefix of a Home Assistant token, so it is told apart from an OAuth access token.</summary>
         public const string IntegrationPrefix = "hass_";
+        /// <summary>
+        /// What a Home Assistant token may do: read /api/v1/ha/*, and, when it was made for that, finish or reopen a
+        /// shared task. Everything else is refused, so a leaked token reveals and changes no more than that.
+        /// </summary>
+        public static bool IntegrationMayCall(string method, string? path, bool canCompleteTasks)
+        {
+            var parts = (path ?? string.Empty).Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 4 || !new[] { "api", "v1", "ha" }.SequenceEqual(parts.Take(3), StringComparer.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            if (string.Equals(method, "GET", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+            return canCompleteTasks && string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase) && parts.Length == 6
+                && parts[3].Equals("tasks", StringComparison.OrdinalIgnoreCase)
+                && (parts[5].Equals("complete", StringComparison.OrdinalIgnoreCase) || parts[5].Equals("reopen", StringComparison.OrdinalIgnoreCase));
+        }
         /// <summary>How long a Home Assistant token lasts before a new one has to be made.</summary>
         public static readonly TimeSpan IntegrationLifetime = TimeSpan.FromDays(365);
         public const int MaxIntegrationTokensPerUser = 5;

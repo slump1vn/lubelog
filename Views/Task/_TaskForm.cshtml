@@ -1,0 +1,116 @@
+@using CarCareTracker.Helper
+@using CarCareTracker.Logic
+@using System.Globalization
+@inject IConfigHelper config
+@inject ITranslationHelper translator
+@model TaskFormViewModel
+@{
+    var userLanguage = config.GetUserConfig(User).UserLanguage;
+    string T(string text) => translator.Translate(userLanguage, text);
+    var task = Model.Task;
+    var due = task == null ? Model.Today : task.DueDate;
+    var rule = task?.Repeat != null && due.HasValue ? TaskRepeat.Parse(task.Repeat, due.Value) : null;
+    var reminders = task?.ReminderMinutes ?? new List<int> { 0 };
+    var choices = new List<(int Minutes, string Label)> { (0, "At the due time"), (60, "1 hour before"), (1440, "1 day before"), (10080, "1 week before") };
+    //a reminder made in the phone app with another lead time stays available here.
+    choices.AddRange(reminders.Where(x => choices.All(y => y.Minutes != x)).ToList().Select(x => (x, string.Empty)));
+    var days = new List<(string Code, DayOfWeek Day)> { ("MO", DayOfWeek.Monday), ("TU", DayOfWeek.Tuesday), ("WE", DayOfWeek.Wednesday), ("TH", DayOfWeek.Thursday), ("FR", DayOfWeek.Friday), ("SA", DayOfWeek.Saturday), ("SU", DayOfWeek.Sunday) };
+}
+<form id="taskForm" data-id="@(task?.Id ?? 0)" data-version="@(task?.Version ?? 0)" data-month-day="@(rule?.Frequency == TaskFrequency.Monthly ? rule.MonthDay : 0)" data-due="@due?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" onsubmit="saveTask(); return false;">
+    <div class="modal-header">
+        <h5 class="modal-title" id="taskModalTitle">@T(task == null ? "Add a task" : "Change the task")</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T("Close")"></button>
+    </div>
+    <div class="modal-body">
+        <div class="mb-3">
+            <label class="form-label" for="taskTitle">@T("What needs to be done")</label>
+            <input type="text" class="form-control" id="taskTitle" maxlength="@TaskRules.MaxTitle" required value="@task?.Title">
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-7">
+                <label class="form-label" for="taskDueDate">@T("Due date")</label>
+                <input type="date" class="form-control" id="taskDueDate" value="@due?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" onchange="updateTaskForm()">
+            </div>
+            <div class="col-5">
+                <label class="form-label" for="taskDueTime">@T("Time (optional)")</label>
+                <input type="time" class="form-control" id="taskDueTime" value="@task?.DueTime" onchange="updateTaskForm()">
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="taskAssignee">@T("Who does it")</label>
+            <select class="form-select" id="taskAssignee">
+                <option value="0" selected="@((task?.AssigneeId ?? 0) == 0)">@T("Both of us")</option>
+                @foreach (var member in Model.Members)
+                {
+                    <option value="@member.Id" selected="@(task?.AssigneeId == member.Id)">@member.Name</option>
+                }
+            </select>
+        </div>
+        <fieldset class="mb-3 task-needs-date">
+            <legend class="form-label fs-6 mb-1">@T("Remind")</legend>
+            @foreach (var choice in choices)
+            {
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="taskReminder" id="taskReminder@(choice.Minutes)" value="@choice.Minutes" checked="@reminders.Contains(choice.Minutes)">
+                    <label class="form-check-label" for="taskReminder@(choice.Minutes)">@(choice.Label.Length > 0 ? T(choice.Label) : $"{choice.Minutes} {T("minutes before")}")</label>
+                </div>
+            }
+            <div class="form-text" id="taskNoTimeHint">@T("Without a time, reminders count from 8:00 in the morning.")</div>
+        </fieldset>
+        <div class="mb-3 task-needs-date">
+            <label class="form-label" for="taskRepeat">@T("Repeat")</label>
+            <div class="row g-2">
+                <div class="col-7">
+                    <select class="form-select" id="taskRepeat" onchange="updateTaskForm()">
+                        <option value="">@T("Does not repeat")</option>
+                        <option value="DAILY" selected="@(rule?.Frequency == TaskFrequency.Daily)">@T("By day")</option>
+                        <option value="WEEKLY" selected="@(rule?.Frequency == TaskFrequency.Weekly)">@T("By week")</option>
+                        <option value="MONTHLY" selected="@(rule?.Frequency == TaskFrequency.Monthly)">@T("By month")</option>
+                        <option value="YEARLY" selected="@(rule?.Frequency == TaskFrequency.Yearly)">@T("By year")</option>
+                    </select>
+                </div>
+                <div class="col-5 task-repeat">
+                    <div class="input-group">
+                        <label class="input-group-text" for="taskInterval">@T("every")</label>
+                        <input type="number" class="form-control" id="taskInterval" min="1" max="365" value="@(rule?.Interval ?? 1)">
+                    </div>
+                </div>
+            </div>
+            <div class="task-repeat mt-2">
+                <div class="d-flex flex-wrap gap-1 mb-2" id="taskDays">
+                    @foreach (var day in days)
+                    {
+                        <input type="checkbox" class="btn-check" id="taskDay@(day.Code)" value="@day.Code" autocomplete="off" checked="@(rule != null && rule.Days.Contains(day.Day))">
+                        <label class="btn btn-sm btn-outline-primary" for="taskDay@(day.Code)">@CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(day.Day)</label>
+                    }
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="taskFromCompletion" onchange="updateTaskForm()" checked="@(task?.RepeatFromCompletion == true)">
+                    <label class="form-check-label" for="taskFromCompletion">@T("Count from the day it was last done")</label>
+                </div>
+                <label class="form-label small mt-2 mb-1" for="taskUntil">@T("Until (optional)")</label>
+                <input type="date" class="form-control form-control-sm" id="taskUntil" value="@rule?.Until?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="taskNotes">@T("Notes")</label>
+            <textarea class="form-control" id="taskNotes" rows="2" maxlength="@TaskRules.MaxNotes">@task?.Notes</textarea>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="taskImportant" checked="@(task?.Important == true)">
+            <label class="form-check-label" for="taskImportant">@T("Important")</label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="taskHideFromHa" checked="@(task?.HideFromHomeAssistant == true)">
+            <label class="form-check-label" for="taskHideFromHa">@T("Do not show on Home Assistant")</label>
+        </div>
+    </div>
+    <div class="modal-footer">
+        @if (task != null)
+        {
+            <button type="button" class="btn btn-outline-danger me-auto" onclick="deleteTask()">@T("Delete")</button>
+        }
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T("Cancel")</button>
+        <button type="submit" class="btn btn-primary" id="taskSaveButton">@T("Save")</button>
+    </div>
+</form>

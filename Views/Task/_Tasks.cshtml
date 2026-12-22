@@ -1,0 +1,144 @@
+@using CarCareTracker.Helper
+@using CarCareTracker.Models.Api
+@using System.Globalization
+@inject IConfigHelper config
+@inject ITranslationHelper translator
+@model TaskListDto
+@{
+    var userLanguage = config.GetUserConfig(User).UserLanguage;
+    string T(string text) => translator.Translate(userLanguage, text);
+    string Iso(DateOnly? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+    string Day(DateOnly date) => date == Model.Today ? T("Today")
+        : date == Model.Today.AddDays(1) ? T("Tomorrow")
+        : date == Model.Today.AddDays(-1) ? T("Yesterday")
+        : date.ToString(date.Year == Model.Today.Year ? "ddd dd/MM" : "dd/MM/yyyy", CultureInfo.CurrentCulture);
+    string Utc(DateTime value) => value.ToString("o", CultureInfo.InvariantCulture);
+    var groups = new List<(string Bucket, string Title, string Colour)>
+    {
+        ("overdue", "Overdue", "text-danger"),
+        ("today", "Today", "text-primary"),
+        ("week", "Next 7 days", ""),
+        ("later", "Later", ""),
+        ("none", "No date", "")
+    };
+    var myChannel = Model.Members.FirstOrDefault(x => x.Id == Model.MyId)?.ReminderChannel ?? TaskReminderChannel.App;
+}
+<div class="row g-3 mt-1" id="taskPage" data-today="@Iso(Model.Today)">
+    <div class="col-12 col-lg-8">
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+            <div class="btn-group" role="group" aria-label="@T("Filter by person")">
+                <button type="button" class="btn btn-sm btn-outline-secondary active" data-task-filter="" aria-pressed="true" onclick="filterTasks(this)">@T("All")</button>
+                @foreach (var member in Model.Members)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-task-filter="@member.Id" aria-pressed="false" onclick="filterTasks(this)">@member.Name</button>
+                }
+            </div>
+            <button type="button" class="btn btn-primary ms-auto" onclick="showTaskForm(0)"><i class="bi bi-plus-lg me-1"></i>@T("Add a task")</button>
+        </div>
+        @if (!Model.Open.Any())
+        {
+            <div class="card"><div class="card-body text-center text-muted py-5"><i class="bi bi-check2-circle fs-1 d-block mb-2"></i>@T("Nothing to do. Add the first task for the two of you.")</div></div>
+        }
+        @foreach (var group in groups)
+        {
+            var items = Model.Open.Where(x => x.Bucket == group.Bucket).ToList();
+            if (!items.Any())
+            {
+                continue;
+            }
+            <section class="card mb-3 task-group">
+                <div class="card-header d-flex justify-content-between"><span class="fw-semibold @group.Colour">@T(group.Title)</span><span class="text-muted task-count">@items.Count</span></div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var task in items)
+                    {
+                        <li class="list-group-item d-flex align-items-start gap-3 task-item" data-assignee="@task.AssigneeId">
+                            <button type="button" class="btn btn-link p-0 fs-4 lh-1 text-secondary task-check" aria-label="@T("Mark as done"): @task.Title" onclick="completeTask(@task.Id, '@Iso(task.DueDate)')"><i class="bi bi-circle"></i></button>
+                            <button type="button" class="btn btn-link text-body text-decoration-none text-start p-0 flex-grow-1 text-break" onclick="showTaskForm(@task.Id)">
+                                <span class="d-block">@if (task.Important){<i class="bi bi-exclamation-circle-fill text-danger me-1" title="@T("Important")"></i>}@task.Title</span>
+                                @if (task.Notes.Length > 0)
+                                {
+                                    <span class="d-block small text-muted text-truncate" style="max-width: 60ch">@task.Notes</span>
+                                }
+                                <span class="d-flex flex-wrap column-gap-3 small text-muted">
+                                    @if (task.DueDate.HasValue)
+                                    {
+                                        <span class="@(task.Bucket == "overdue" ? "text-danger" : "")"><i class="bi bi-calendar-event me-1"></i>@Day(task.DueDate.Value)@(task.DueTime == null ? "" : $" {task.DueTime}")</span>
+                                    }
+                                    <span><i class="bi @(task.AssigneeId == HouseholdTask.Everyone ? "bi-people" : "bi-person") me-1"></i>@(task.AssigneeId == HouseholdTask.Everyone ? T("Both of us") : task.Assignee)</span>
+                                    @if (task.RepeatText.Length > 0)
+                                    {
+                                        <span><i class="bi bi-arrow-repeat me-1"></i>@task.RepeatText</span>
+                                    }
+                                    @if (task.ReminderMinutes.Any())
+                                    {
+                                        <span title="@T("Reminder")"><i class="bi bi-bell"></i></span>
+                                    }
+                                    @if (task.HideFromHomeAssistant)
+                                    {
+                                        <span title="@T("Do not show on Home Assistant")"><i class="bi bi-eye-slash"></i></span>
+                                    }
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+    <div class="col-12 col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-check2-all me-1"></i>@T("Done")</div>
+            @if (!Model.Done.Any())
+            {
+                <div class="card-body small text-muted">@T("Tasks finished in the last 30 days appear here.")</div>
+            }
+            <ul class="list-group list-group-flush" style="max-height: 24rem; overflow-y: auto">
+                @foreach (var done in Model.Done)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-start gap-2 small">
+                        <div class="text-break">
+                            <div class="text-decoration-line-through">@done.Title</div>
+                            <div class="text-muted">@done.CompletedBy · <time class="budget-time" datetime="@Utc(done.CompletedAtUtc)">@Utc(done.CompletedAtUtc)</time></div>
+                        </div>
+                        @if (done.CanReopen)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="taskAction('Reopen', @done.TaskId, '@Iso(done.Occurrence)')">@T("Undo")</button>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+        @if (Model.Deleted.Any())
+        {
+            <details class="card mb-3">
+                <summary class="card-header"><i class="bi bi-trash me-1"></i>@T("Bin") (@Model.Deleted.Count)</summary>
+                <div class="card-body small text-muted py-2">@T("Deleted tasks are kept for 30 days.")</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var task in Model.Deleted)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2 small">
+                            <span class="text-break">@task.Title</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="taskAction('Restore', @task.Id, '')">@T("Restore")</button>
+                        </li>
+                    }
+                </ul>
+            </details>
+        }
+        <div class="card">
+            <div class="card-header"><i class="bi bi-bell me-1"></i>@T("My reminders")</div>
+            <div class="card-body">
+                <label class="form-label small mb-1" for="taskReminderChannel">@T("Remind me at the exact time through")</label>
+                <select class="form-select form-select-sm" id="taskReminderChannel" onchange="saveTaskSettings()">
+                    <option value="app" selected="@(myChannel == "app")">@T("The phone app of this site")</option>
+                    <option value="ha" selected="@(myChannel == "ha")">@T("The Home Assistant app")</option>
+                </select>
+                <div class="form-text">@T("Only one of them reminds you, so you are not told twice. The website itself does not send reminders.")</div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="taskModal" tabindex="-1" aria-labelledby="taskModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content" id="taskModalContent"></div>
+    </div>
+</div>

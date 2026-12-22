@@ -1,0 +1,109 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Sói & Thỏ",
+        "data": {
+          "url": "App address",
+          "token": "Home Assistant code"
+        },
+        "data_description": {
+          "url": "For example http://192.168.100.121:8080",
+          "token": "Made on the website: Account → Signed-in devices → Home Assistant. Tick the box there to finish tasks from the tablet."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the address or the code",
+        "data": {
+          "url": "App address",
+          "token": "Home Assistant code"
+        },
+        "data_description": {
+          "url": "For example http://192.168.100.121:8080",
+          "token": "Made on the website: Account → Signed-in devices → Home Assistant. Tick the box there to finish tasks from the tablet."
+        }
+      },
+      "reauth_confirm": {
+        "title": "A new code is needed",
+        "description": "The old code expired or was signed out.",
+        "data": {
+          "token": "Home Assistant code"
+        },
+        "data_description": {
+          "token": "Made on the website: Account → Signed-in devices → Home Assistant. Tick the box there to finish tasks from the tablet."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "The address must start with http:// or https://",
+      "invalid_auth": "The code is wrong, expired or signed out",
+      "cannot_connect": "Cannot connect. Check the address, and that the app has shared tasks"
+    },
+    "abort": {
+      "already_configured": "Already added",
+      "reauth_successful": "The new code was saved",
+      "reconfigure_successful": "Saved"
+    }
+  },
+  "entity": {
+    "todo": {
+      "all": {
+        "name": "All tasks"
+      },
+      "overdue": {
+        "name": "Overdue"
+      },
+      "today": {
+        "name": "Today"
+      },
+      "week": {
+        "name": "Next 7 days"
+      },
+      "member": {
+        "name": "Tasks of {name}"
+      }
+    },
+    "sensor": {
+      "today": {
+        "name": "Tasks today",
+        "unit_of_measurement": "tasks"
+      },
+      "overdue": {
+        "name": "Overdue tasks",
+        "unit_of_measurement": "tasks"
+      },
+      "next_reminder": {
+        "name": "Next reminder"
+      }
+    }
+  },
+  "services": {
+    "complete_task": {
+      "name": "Finish a task",
+      "description": "Finishes one occurrence of a shared task, for the button of a notification.",
+      "fields": {
+        "uid": {
+          "name": "UID",
+          "description": "The uid from the reminder event."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "read_only": {
+      "message": "This Home Assistant code is read-only. Make a new one that may finish tasks."
+    },
+    "moved_on": {
+      "message": "This task has changed or is gone. The list was loaded again."
+    },
+    "not_saved": {
+      "message": "Not saved: the app cannot be reached."
+    },
+    "edit_elsewhere": {
+      "message": "Change the text on the website or in the app."
+    },
+    "not_loaded": {
+      "message": "The Sói & Thỏ integration is not running."
+    }
+  }
+}

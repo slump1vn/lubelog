@@ -10,6 +10,7 @@ import '../../shared/money.dart';
 import '../../shared/widgets.dart';
 import '../transactions/transaction_tile.dart';
 import '../home/sync_button.dart';
+import '../tasks/today_tasks_card.dart';
 
 class OverviewPage extends ConsumerWidget {
   const OverviewPage({super.key});
@@ -67,6 +68,7 @@ class _Dashboard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _BalanceCard(d.account, history: d.balanceHistory, now: now),
+        const TodayTasksCard(),
         const SizedBox(height: 12),
         _CycleCard(d.cycle),
         if (d.upcoming.isNotEmpty) ...[

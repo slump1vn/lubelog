@@ -10,8 +10,9 @@ using System.Security.Claims;
 namespace CarCareTracker.Controllers
 {
     /// <summary>
-    /// Read-only views for Home Assistant. They answer only to a Home Assistant token (made on the website under
-    /// "Thiết bị đang đăng nhập"), which works on GET /api/v1/ha/* and nowhere else. See docs/HOME-ASSISTANT.md.
+    /// Views for Home Assistant. They answer only to a Home Assistant token (made on the website under
+    /// "Thiết bị đang đăng nhập"), which works on /api/v1/ha/* and nowhere else. The only change it can make, when the
+    /// person allowed it for that token, is finishing or reopening a shared task. See docs/HOME-ASSISTANT.md.
     /// </summary>
     [ApiController]
     [Authorize(Roles = "IntegrationAuth")]
@@ -27,8 +28,9 @@ namespace CarCareTracker.Controllers
         private readonly IVehicleLogic _vehicleLogic;
         private readonly IReminderHelper _reminderHelper;
         private readonly IUserLogic _userLogic;
+        private readonly ITaskLogic _taskLogic;
         public HomeAssistantApiController(IBudgetLogic budgetLogic, ISepayLogic sepayLogic, IBankTransactionDataAccess transactionData,
-            IVehicleDataAccess vehicleData, IReminderRecordDataAccess reminderData, IVehicleLogic vehicleLogic, IReminderHelper reminderHelper, IUserLogic userLogic)
+            IVehicleDataAccess vehicleData, IReminderRecordDataAccess reminderData, IVehicleLogic vehicleLogic, IReminderHelper reminderHelper, IUserLogic userLogic, ITaskLogic taskLogic)
         {
             _budgetLogic = budgetLogic;
             _sepayLogic = sepayLogic;
@@ -38,6 +40,7 @@ namespace CarCareTracker.Controllers
             _vehicleLogic = vehicleLogic;
             _reminderHelper = reminderHelper;
             _userLogic = userLogic;
+            _taskLogic = taskLogic;
         }
         private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0");
 
@@ -90,6 +93,35 @@ namespace CarCareTracker.Controllers
             var (days, distance) = HomeAssistantRules.Thresholds(withinDays, withinKm);
             return HomeAssistantRules.Vehicles(GetReminders(days, distance));
         }
+        /// <summary>The shared to-do list: open tasks, what was finished today, and the reminders Home Assistant should send.</summary>
+        [HttpGet("tasks")]
+        public ActionResult<HaTasksDto> Tasks()
+        {
+            var tasks = _taskLogic.GetForHomeAssistant(UserId);
+            tasks.CanComplete = User.IsInRole("IntegrationTasks");
+            return tasks;
+        }
+        /// <summary>Finishes one occurrence; pressing twice counts once.</summary>
+        [Authorize(Roles = "IntegrationTasks")]
+        [HttpPost("tasks/{id:int}/complete")]
+        public ActionResult CompleteTask(int id, [FromBody] TaskOccurrenceRequest request)
+        {
+            return Answer(_taskLogic.SetDoneFromHomeAssistant(UserId, id, request.Occurrence, true));
+        }
+        /// <summary>Undoes the newest completion.</summary>
+        [Authorize(Roles = "IntegrationTasks")]
+        [HttpPost("tasks/{id:int}/reopen")]
+        public ActionResult ReopenTask(int id, [FromBody] TaskOccurrenceRequest request)
+        {
+            return Answer(_taskLogic.SetDoneFromHomeAssistant(UserId, id, request.Occurrence, false));
+        }
+        private ActionResult Answer(TaskResult result) => result.Outcome switch
+        {
+            TaskOutcome.Ok => NoContent(),
+            TaskOutcome.NotFound => Problem(statusCode: StatusCodes.Status404NotFound, title: "Task not found"),
+            TaskOutcome.Conflict => Problem(statusCode: StatusCodes.Status409Conflict, title: "Task has moved on", detail: result.Message),
+            _ => Problem(statusCode: StatusCodes.Status500InternalServerError, title: "Could not save the task")
+        };
         private List<HaReminderDto> GetReminders(int withinDays, int withinDistance)
         {
             var vehicles = _userLogic.FilterUserVehicles(_vehicleData.GetVehicles(), UserId);

@@ -3,7 +3,7 @@
   "info": {
     "title": "Sói & Thỏ – Home Assistant API",
     "version": "1.0.0",
-    "description": "Read-only views for Home Assistant. Make a token on the website under Tài khoản → Thiết bị đang đăng nhập → Home Assistant; send it as `Authorization: Bearer hass_…`. The token works on GET /api/v1/ha/* only. See docs/HOME-ASSISTANT.md."
+    "description": "Views for Home Assistant. Make a token on the website under Tài khoản → Thiết bị đang đăng nhập → Home Assistant; send it as `Authorization: Bearer hass_…`. The token works on /api/v1/ha/* only and is read-only, unless it was made with the permission to mark shared tasks as done. See docs/HOME-ASSISTANT.md."
   },
   "servers": [
     {
@@ -105,6 +105,125 @@
           }
         }
       }
+    },
+    "/api/v1/ha/tasks": {
+      "get": {
+        "summary": "The shared to-do list, what was finished today, and the reminders to send",
+        "operationId": "getHaTasks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HaTasks"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or signed-out token"
+          }
+        }
+      }
+    },
+    "/api/v1/ha/tasks/{id}/complete": {
+      "post": {
+        "summary": "Finish one occurrence of a shared task",
+        "operationId": "completeHaTask",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "occurrence"
+                ],
+                "properties": {
+                  "occurrence": {
+                    "type": "string",
+                    "description": "The item's occurrence (yyyy-MM-dd); empty for a task without a date."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done, also when it already was"
+          },
+          "401": {
+            "description": "Missing, wrong, expired or signed-out token, or one that is read-only"
+          },
+          "404": {
+            "description": "No such task, or hidden from Home Assistant"
+          },
+          "409": {
+            "description": "The task has moved on to another occurrence"
+          }
+        }
+      }
+    },
+    "/api/v1/ha/tasks/{id}/reopen": {
+      "post": {
+        "summary": "Undo the newest completion of a shared task",
+        "operationId": "reopenHaTask",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "occurrence"
+                ],
+                "properties": {
+                  "occurrence": {
+                    "type": "string",
+                    "description": "The item's occurrence (yyyy-MM-dd); empty for a task without a date."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done, also when it already was"
+          },
+          "401": {
+            "description": "Missing, wrong, expired or signed-out token, or one that is read-only"
+          },
+          "404": {
+            "description": "No such task, or hidden from Home Assistant"
+          },
+          "409": {
+            "description": "The task has moved on to another occurrence"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -112,7 +231,7 @@
       "haToken": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Long-lived read-only token, 1 year, revocable."
+        "description": "Long-lived token, 1 year, revocable."
       }
     },
     "schemas": {
@@ -301,6 +420,220 @@
           "dueInDistance": {
             "type": "integer",
             "nullable": true
+          }
+        }
+      },
+      "TaskMember": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "reminderChannel"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "User id, can be negative"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reminderChannel": {
+            "type": "string",
+            "enum": [
+              "app",
+              "ha"
+            ],
+            "description": "Where this member gets reminders at the exact time"
+          }
+        }
+      },
+      "HaTasks": {
+        "type": "object",
+        "required": [
+          "generatedAtUtc",
+          "today",
+          "canComplete",
+          "openCount",
+          "todayCount",
+          "overdueCount",
+          "members",
+          "items",
+          "reminders"
+        ],
+        "properties": {
+          "generatedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "canComplete": {
+            "type": "boolean",
+            "description": "True when this token may finish and reopen tasks."
+          },
+          "openCount": {
+            "type": "integer"
+          },
+          "todayCount": {
+            "type": "integer"
+          },
+          "overdueCount": {
+            "type": "integer"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskMember"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HaTask"
+            }
+          },
+          "reminders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HaTaskReminder"
+            }
+          }
+        }
+      },
+      "HaTask": {
+        "type": "object",
+        "required": [
+          "uid",
+          "id",
+          "occurrence",
+          "title",
+          "notes",
+          "assigneeId",
+          "assignee",
+          "dueDate",
+          "dueAt",
+          "important",
+          "repeats",
+          "done",
+          "bucket",
+          "completedAtUtc",
+          "createdById",
+          "createdBy"
+        ],
+        "properties": {
+          "uid": {
+            "type": "string",
+            "description": "\"id\" or \"id:yyyy-MM-dd\": the task and the occurrence"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "occurrence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "title": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "assigneeId": {
+            "type": "integer",
+            "description": "0 for everybody"
+          },
+          "assignee": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "dueAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "important": {
+            "type": "boolean"
+          },
+          "repeats": {
+            "type": "boolean"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "bucket": {
+            "type": "string",
+            "enum": [
+              "overdue",
+              "today",
+              "week",
+              "later",
+              "none",
+              "done"
+            ]
+          },
+          "completedAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdById": {
+            "type": "integer"
+          },
+          "createdBy": {
+            "type": "string"
+          }
+        }
+      },
+      "HaTaskReminder": {
+        "type": "object",
+        "required": [
+          "key",
+          "at",
+          "uid",
+          "title",
+          "text",
+          "memberIds"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Stable id, to send a reminder only once"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uid": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "When it is due, in Vietnamese"
+          },
+          "memberIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
           }
         }
       }

@@ -28,4 +28,23 @@ void main() {
       ),
     );
   });
+
+  test('reminders can ring on time, after a restart, and show their icon', () {
+    for (final name in [
+      'permission.POST_NOTIFICATIONS',
+      'permission.SCHEDULE_EXACT_ALARM',
+      'permission.RECEIVE_BOOT_COMPLETED',
+      'flutterlocalnotifications.ScheduledNotificationReceiver',
+      'flutterlocalnotifications.ScheduledNotificationBootReceiver',
+      'flutterlocalnotifications.ActionBroadcastReceiver',
+    ]) {
+      expect(manifest, contains(name));
+    }
+    const res = 'android/app/src/main/res';
+    expect(File('$res/drawable/ic_stat_task.xml').existsSync(), isTrue);
+    expect(
+      File('$res/raw/keep.xml').readAsStringSync(),
+      contains('@drawable/ic_stat_task'),
+    );
+  });
 }

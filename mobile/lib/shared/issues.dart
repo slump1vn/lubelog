@@ -30,6 +30,25 @@ const _byCode = <String, String>{
   'this_does_not_look_like_a_receipt_or_a_bank_transfer':
       'Ảnh này không giống hóa đơn hay ảnh chuyển khoản.',
   'the_budget_could_not_be_saved': 'Chưa lưu được ngân sách. Thử lại sau.',
+  // Shared to-do list (TaskRules and TaskLogic).
+  'enter_what_needs_to_be_done': 'Nhập việc cần làm.',
+  'the_text_is_too_long': 'Nội dung quá dài.',
+  'choose_a_family_member': 'Chọn người trong gia đình.',
+  'check_the_date': 'Kiểm tra lại ngày.',
+  'check_the_time': 'Kiểm tra lại giờ.',
+  'choose_a_date_first': 'Chọn ngày trước.',
+  'check_the_reminders': 'Kiểm tra lại phần nhắc việc.',
+  'this_repeat_rule_is_not_supported': 'Chưa hỗ trợ kiểu lặp lại này.',
+  'the_repeat_ends_before_it_starts':
+      'Ngày kết thúc lặp lại sớm hơn ngày bắt đầu.',
+  'task_not_found': 'Việc này không còn nữa.',
+  'too_many_open_tasks_finish_or_delete_some_first':
+      'Danh sách đã đầy. Làm xong hoặc xóa bớt vài việc trước.',
+  'somebody_changed_this_task_in_the_meantime_open_it_again_and':
+      'Người kia vừa sửa việc này. Mở lại rồi sửa tiếp nhé.',
+  'the_task_is_already_done': 'Việc này đã xong rồi.',
+  'the_task_has_moved_on_load_the_list_again':
+      'Việc này đã chuyển sang lượt khác. Danh sách đã được tải lại.',
   // Budget rules (BudgetRules.Validate on the server).
   'a_person_can_only_own_one_personal_fund':
       'Mỗi người chỉ có một quỹ cá nhân.',
