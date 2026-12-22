@@ -335,6 +335,27 @@ namespace CarCareTracker.Controllers
             var result = _sessionLogic.GetActiveSessions(GetUserID(), LoginSecurity.CurrentSessionId(User));
             return PartialView("_UserSessionsModal", result);
         }
+        /// <summary>Makes a read-only token for Home Assistant. It is shown once, here, and never again.</summary>
+        [Authorize(Roles = "CookieAuth")]
+        [HttpPost]
+        public IActionResult CreateHomeAssistantToken()
+        {
+            var user = new UserData
+            {
+                Id = GetUserID(),
+                UserName = User.Identity?.Name ?? string.Empty,
+                EmailAddress = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty,
+                IsAdmin = User.IsInRole(nameof(UserData.IsAdmin)),
+                IsRootUser = User.IsInRole(nameof(UserData.IsRootUser))
+            };
+            var name = $"Home Assistant · {DateTime.UtcNow:yyyy-MM-dd}";
+            if (_sessionLogic.StartIntegrationSession(user, name, HttpContext, out string token) == null)
+            {
+                return Json(OperationResponse.Failed($"Tối đa {SessionRules.MaxIntegrationTokensPerUser} mã Home Assistant cùng lúc. Hãy đăng xuất bớt mã cũ trong danh sách rồi tạo lại."));
+            }
+            _logger.LogInformation($"User {user.Id} made a Home Assistant token.");
+            return Json(new OperationResponse { Success = true, Message = token });
+        }
         [Authorize(Roles = "CookieAuth")]
         [HttpPost]
         public IActionResult EndUserSession(int sessionId)

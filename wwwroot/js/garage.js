@@ -761,6 +761,17 @@ function endUserSession(sessionId) {
         }
     });
 }
+function createHomeAssistantToken() {
+    $.post('/Home/CreateHomeAssistantToken', function (data) {
+        if (data.success) {
+            $('#homeAssistantToken').val(data.message);
+            $('#homeAssistantTokenResult').removeClass('d-none');
+            $('#homeAssistantToken').trigger('focus').trigger('select');
+        } else {
+            errorToast(data.message || genericErrorMessage());
+        }
+    });
+}
 function endOtherUserSessions() {
     $.post('/Home/EndOtherUserSessions', function (data) {
         if (data.success) {

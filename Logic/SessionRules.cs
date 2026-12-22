@@ -35,6 +35,34 @@ namespace CarCareTracker.Logic
             var expected = Encoding.ASCII.GetBytes(storedHash);
             return CryptographicOperations.FixedTimeEquals(actual, expected);
         }
+        /// <summary>Prefix of a Home Assistant token, so it is told apart from an OAuth access token.</summary>
+        public const string IntegrationPrefix = "hass_";
+        /// <summary>How long a Home Assistant token lasts before a new one has to be made.</summary>
+        public static readonly TimeSpan IntegrationLifetime = TimeSpan.FromDays(365);
+        public const int MaxIntegrationTokensPerUser = 5;
+        /// <summary>"hass_{sessionId}.{secret}": the id finds the record, the secret proves the holder.</summary>
+        public static string FormatIntegrationToken(int sessionId, string secret) => $"{IntegrationPrefix}{sessionId}.{secret}";
+        public static bool TryParseIntegrationToken(string? token, out int sessionId, out string secret)
+        {
+            sessionId = 0;
+            secret = string.Empty;
+            if (string.IsNullOrEmpty(token) || !token.StartsWith(IntegrationPrefix, StringComparison.Ordinal))
+            {
+                return false;
+            }
+            var body = token[IntegrationPrefix.Length..];
+            var dot = body.IndexOf('.');
+            if (dot <= 0 || dot == body.Length - 1)
+            {
+                return false;
+            }
+            if (!int.TryParse(body[..dot], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out sessionId) || sessionId <= 0)
+            {
+                return false;
+            }
+            secret = body[(dot + 1)..];
+            return secret.Length is >= 32 and <= 128;
+        }
         public static bool IsActive(UserSession session, DateTime nowUtc)
         {
             return session.RevokedUtc == null && session.ExpiresUtc > nowUtc;
