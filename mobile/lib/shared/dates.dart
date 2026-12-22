@@ -61,3 +61,30 @@ String shortMoment(DateTime utc) {
   final local = utc.toLocal();
   return '${clock(local)} ${local.day}/${local.month}';
 }
+
+/// Calendar days from one "yyyy-MM-dd" to another.
+int daysBetween(String from, String to) =>
+    _utcDay(to).difference(_utcDay(from)).inDays;
+
+DateTime _utcDay(String isoDate) {
+  final d = parseDay(isoDate);
+  return DateTime.utc(d.year, d.month, d.day);
+}
+
+/// A due date: "Hôm nay", "Ngày mai", "Hôm qua", "T5 24/12", or with the year
+/// when it is another one.
+String dueDayLabel(String isoDate, String today) {
+  final d = parseDay(isoDate);
+  return switch (daysBetween(today, isoDate)) {
+    0 => 'Hôm nay',
+    1 => 'Ngày mai',
+    -1 => 'Hôm qua',
+    _ when d.year == parseDay(today).year =>
+      '${weekdayShort(d.weekday)} ${d.day}/${d.month}',
+    _ => '${d.day}/${d.month}/${d.year}',
+  };
+}
+
+/// DateTime.weekday (1 is Monday) as "T2" to "T7" and "CN".
+String weekdayShort(int weekday) =>
+    weekday == DateTime.sunday ? 'CN' : 'T${weekday + 1}';

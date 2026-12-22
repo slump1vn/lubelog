@@ -12,6 +12,7 @@ import '../features/food/food_page.dart';
 import '../features/health/health_page.dart';
 import '../features/receipt/receipt_page.dart';
 import '../features/reconciliation/reconciliation_page.dart';
+import '../features/tasks/tasks_page.dart';
 import '../features/sessions/sessions_page.dart';
 import '../features/overview/overview_page.dart';
 import '../features/transactions/transactions_page.dart';
@@ -126,6 +127,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                 ],
               ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/tasks', builder: (_, _) => const TasksPage()),
             ],
           ),
         ],

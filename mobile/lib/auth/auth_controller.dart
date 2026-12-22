@@ -8,7 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/generated/soitho_api.dart';
 import '../app/providers.dart';
 import '../data/finance_providers.dart';
+import '../data/task_providers.dart';
 import '../lock/app_lock.dart';
+import '../tasks/notifier.dart';
 import 'token_manager.dart';
 
 sealed class AuthState {
@@ -124,13 +126,20 @@ class AuthController extends Notifier<AuthState> {
     state = const SignedOut();
   }
 
-  /// Nothing of the household's money stays on the phone after signing out.
+  /// Nothing of the household's money or tasks stays on the phone after
+  /// signing out.
   Future<void> _forgetData() async {
+    try {
+      await ref.read(reminderNotifierProvider).cancelAll();
+    } on Object {
+      // Signing out goes on without the phone's notification service.
+    }
     await ref.read(snapshotCacheProvider).clear();
     ref
       ..invalidate(dashboardProvider)
       ..invalidate(transactionsProvider)
-      ..invalidate(budgetProvider);
+      ..invalidate(budgetProvider)
+      ..invalidate(tasksProvider);
   }
 
   Future<void> _loadMe({required bool keepOffline}) async {
