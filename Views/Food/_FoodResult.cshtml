@@ -20,10 +20,21 @@
     string AllergenName(string key) => FoodReference.Allergens.FirstOrDefault(x => x.Key == key) is { } group ? (vi ? group.Vi : group.En) : key;
     string NoteText(FoodNote note) => vi ? note.TextVi : note.TextEn;
     var mine = analysis.Allergens.Where(x => x.InProfile).ToList();
+    var title = !string.IsNullOrWhiteSpace(reading.ProductNameVi) ? reading.ProductNameVi : !string.IsNullOrWhiteSpace(reading.OnlineName) ? reading.OnlineName : reading.ProductName;
+    bool translated = !string.IsNullOrWhiteSpace(reading.ProductNameVi) || !string.IsNullOrWhiteSpace(reading.IngredientsVi) || !string.IsNullOrWhiteSpace(reading.DescriptionVi);
+    string LanguageName(string code) => code switch
+    {
+        "en" => T("English"), "ja" => T("Japanese"), "ko" => T("Korean"), "zh" => T("Chinese"), "th" => T("Thai"),
+        "fr" => T("French"), "de" => T("German"), "it" => T("Italian"), "es" => T("Spanish"), "ru" => T("Russian"), "id" => T("Indonesian"), "ms" => T("Malay"),
+        _ => code
+    };
+    string ShareName(string key) => key == "energy" ? T("Energy") : NutrientName(key);
+    string BmiWord(string key) => key switch { "underweight" => T("underweight"), "normal" => T("normal"), "overweight" => T("overweight"), "obese" => T("obese"), _ => key };
+    string ShareClass(decimal percent) => percent >= FoodReference.ShareCaution ? "danger" : percent >= FoodReference.ShareNotice ? "warning" : "success";
 }
 <div class="card" id="foodResultCard" data-scan-id="@Model.ScanId">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-clipboard2-pulse me-1"></i>@(string.IsNullOrWhiteSpace(reading.ProductName) ? T("Result") : reading.ProductName)</span>
+        <span><i class="bi bi-clipboard2-pulse me-1"></i>@(string.IsNullOrWhiteSpace(title) ? T("Result") : title)</span>
         @if (Model.ScannedAtUtc.HasValue)
         {
             <span class="small text-muted"><time class="budget-time" datetime="@Utc(Model.ScannedAtUtc.Value)"></time>@(string.IsNullOrWhiteSpace(Model.ScannedBy) ? "" : $" · {Model.ScannedBy}")</span>
@@ -33,6 +44,34 @@
         @if (!string.IsNullOrWhiteSpace(Model.Message))
         {
             <div class="alert alert-warning py-2 small">@Model.Message</div>
+        }
+        @if (translated || !string.IsNullOrWhiteSpace(reading.OnlineName))
+        {
+            <div class="small mb-3 border rounded p-2 bg-body-tertiary">
+                @if (!string.IsNullOrWhiteSpace(reading.ProductName) && reading.ProductName != title)
+                {
+                    <div><span class="text-muted">@T("Name on the label")@(string.IsNullOrWhiteSpace(reading.Language) ? "" : $" ({LanguageName(reading.Language)})"):</span> @reading.ProductName</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(reading.OnlineName))
+                {
+                    <div><span class="text-muted"><i class="bi bi-globe me-1"></i>@T("Name found on Open Food Facts"):</span> <a href="@reading.OnlineUrl" target="_blank" rel="noopener">@reading.OnlineName</a></div>
+                }
+                @if (!string.IsNullOrWhiteSpace(reading.DescriptionVi))
+                {
+                    <div class="mt-1"><span class="text-muted">@T("Label text in Vietnamese"):</span> @reading.DescriptionVi</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(reading.IngredientsVi))
+                {
+                    <details class="mt-1">
+                        <summary class="text-muted">@T("Ingredients in Vietnamese")</summary>
+                        <div style="white-space:pre-line">@reading.IngredientsVi</div>
+                    </details>
+                }
+                @if (translated)
+                {
+                    <div class="text-muted mt-1"><i class="bi bi-translate me-1"></i>@T("Translated by the home AI. Check the original label for allergies.")</div>
+                }
+            </div>
         }
         @if (mine.Any(x => !x.MayContain))
         {
@@ -87,6 +126,67 @@
                 <a href="@FoodReference.Sources.FsaFrontOfPack.Url" target="_blank" rel="noopener">FSA</a> ·
                 <a href="@FoodReference.Sources.WhoFats2023.Url" target="_blank" rel="noopener">WHO</a>
             </div>
+        }
+
+        @if (analysis.Personal.Any())
+        {
+            <h6>@T("For your family")</h6>
+            <div class="row g-2 mb-1">
+                @foreach (var person in analysis.Personal)
+                {
+                    <div class="col-12 col-md-6">
+                        <div class="border rounded p-2 h-100">
+                            <div class="fw-semibold">@person.Name</div>
+                            <div class="small text-muted mb-1">
+                                BMI @Num(person.Bmi) (@BmiWord(person.BmiClass)) · @string.Format(T("about {0} kcal a day"), person.EnergyNeedKcal.ToString("N0", CultureInfo.CurrentCulture))@(person.AgeAssumed ? $" · {T("age assumed 35")}" : "")
+                            </div>
+                            @if (person.Shares.Any())
+                            {
+                                <div class="small mb-1">@(person.PortionIs100 ? string.Format(T("Per {0}"), per) : string.Format(T("One serving ({0} {1})"), Num(person.PortionSize), reading.Kind == FoodKind.Drink ? "ml" : "g")):</div>
+                                @foreach (var share in person.Shares)
+                                {
+                                    <div class="d-flex align-items-center small gap-2">
+                                        <span style="min-width:8.5em">@ShareName(share.Nutrient)</span>
+                                        <div class="progress flex-grow-1" style="height:.5rem" role="progressbar" aria-valuenow="@share.Percent" aria-valuemin="0" aria-valuemax="100">
+                                            <div class="progress-bar bg-@(share.Nutrient == "energy" ? "info" : ShareClass(share.Percent))" style="width:@(Math.Min(100, share.Percent).ToString(CultureInfo.InvariantCulture))%"></div>
+                                        </div>
+                                        <span class="text-nowrap" style="min-width:3em">@share.Percent.ToString("0", CultureInfo.CurrentCulture)%</span>
+                                    </div>
+                                }
+                                @if (person.MaxPortionsPerDay.HasValue)
+                                {
+                                    <div class="small text-muted mt-1">@string.Format(T("At most about {0} portions a day before reaching a daily limit, counting this product alone."), person.MaxPortionsPerDay.Value.ToString("0.#", CultureInfo.CurrentCulture))</div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="small text-muted">@T("No nutrition numbers to compare.")</div>
+                            }
+                            @if (person.Notes.Any())
+                            {
+                                <ul class="small mb-0 mt-1 ps-3">
+                                    @foreach (var note in person.Notes)
+                                    {
+                                        <li>
+                                            @if (note.Level == FoodNoteLevel.Caution) {<i class="bi bi-exclamation-triangle text-warning me-1"></i>}
+                                            @NoteText(note) <a href="@note.SourceUrl" target="_blank" rel="noopener" class="text-muted">[@note.SourceName]</a>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="small text-muted mb-3">
+                @T("BMI cut-offs for Asian adults (WHO 2004). Energy need: Mifflin-St Jeor equation times the activity level (FAO/WHO/UNU 2004). Personal limits: fat 30%, saturated fat 10% and sugars 10% of that energy, salt 5 g (WHO).")
+                <a href="@FoodReference.Sources.WhoAsianBmi.Url" target="_blank" rel="noopener">WHO BMI</a> ·
+                <a href="@FoodReference.Sources.FaoEnergy2004.Url" target="_blank" rel="noopener">FAO/WHO/UNU</a>
+            </div>
+        }
+        else if (analysis.HasNutrition)
+        {
+            <p class="small text-muted mb-3"><i class="bi bi-people me-1"></i>@T("Add the family's height and weight under Family health details to see advice for each person.")</p>
         }
 
         @if (analysis.Allergens.Any())

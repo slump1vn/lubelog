@@ -581,7 +581,7 @@ namespace CarCareTracker.Logic
             }
             var analyzed = _foodLogic.Analyze(userId, string.Empty, read.Reading, false);
             var analysis = analyzed.Analysis;
-            var name = string.IsNullOrWhiteSpace(analyzed.Reading.ProductName) ? "sản phẩm này" : analyzed.Reading.ProductName;
+            var name = new[] { analyzed.Reading.ProductNameVi, analyzed.Reading.OnlineName, analyzed.Reading.ProductName }.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "sản phẩm này";
             var reply = new AssistantReply { Kind = "food", Food = analyzed };
             reply.Text = analysis.HasNutrition
                 ? $"Nhãn {name}: {analysis.RedCount} chỉ số cao, {analysis.AmberCount} trung bình, {analysis.GreenCount} thấp (theo 100 g/ml). Số liệu do AI đọc, bạn kiểm tra lại trước khi lưu."
@@ -594,6 +594,28 @@ namespace CarCareTracker.Logic
             if (additives.Any())
             {
                 reply.Facts.Add(new AssistantFact { Label = "Phụ gia", Value = Short(string.Join(", ", additives), 200) });
+            }
+            foreach (var person in analysis.Personal)
+            {
+                var top = person.Shares.Where(x => x.Nutrient != "energy").OrderByDescending(x => x.Percent).FirstOrDefault();
+                var energy = person.Shares.FirstOrDefault(x => x.Nutrient == "energy");
+                var parts = new List<string>();
+                if (top != null)
+                {
+                    parts.Add($"{NutrientName(top.Nutrient)} {top.Percent.ToString("0", Vietnamese)}% giới hạn/ngày");
+                }
+                if (energy != null)
+                {
+                    parts.Add($"{energy.Amount.ToString("0", Vietnamese)} kcal ({energy.Percent.ToString("0", Vietnamese)}% nhu cầu)");
+                }
+                if (parts.Any())
+                {
+                    reply.Facts.Add(new AssistantFact { Label = person.Name + (person.PortionIs100 ? " (100 g/ml)" : " (1 khẩu phần)"), Value = string.Join(" · ", parts) });
+                }
+                foreach (var note in person.Notes.Where(x => x.Level == FoodNoteLevel.Caution).Take(2))
+                {
+                    reply.Warnings.Add(Short(note.TextVi, 240));
+                }
             }
             var mine = analysis.Allergens.Where(x => x.InProfile).Select(x => x.Matched).Distinct().ToList();
             if (mine.Any())

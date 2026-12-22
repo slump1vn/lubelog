@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/generated/soitho_api.dart';
 import '../../data/cached.dart';
@@ -43,7 +44,15 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Giao dịch'),
-        actions: const [SyncButton()],
+        actions: [
+          IconButton(
+            key: const Key('reconciliation'),
+            tooltip: 'Đối soát',
+            onPressed: () => context.go('/transactions/reconciliation'),
+            icon: const Icon(Icons.fact_check_outlined),
+          ),
+          const SyncButton(),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: notifier.refresh,

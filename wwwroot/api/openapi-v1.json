@@ -291,6 +291,172 @@
         }
       }
     },
+    "/api/v1/food/members": {
+      "get": {
+        "summary": "The household members' measurements used for personal advice",
+        "operationId": "getFoodMembers",
+        "responses": {
+          "200": {
+            "description": "Members (an empty list when none were entered)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodMemberSet"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "put": {
+        "summary": "Replace the household members' measurements; an empty list deletes them",
+        "operationId": "saveFoodMembers",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoodMembersInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "summary": "Where each family member stands now: latest numbers, BMI, healthy range, 30-day change, weight curve, notes",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthOverview" }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/v1/health/measurements": {
+      "get": {
+        "summary": "Measurements, newest first",
+        "operationId": "listHealthMeasurements",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/HealthMeasurement" } }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "summary": "Record a weight, height and/or waist for one member on one day",
+        "operationId": "addHealthMeasurement",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthMeasurementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthOverview" }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/health/measurements/{id}": {
+      "delete": {
+        "summary": "Delete one measurement",
+        "operationId": "deleteHealthMeasurement",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/food/scans/{id}": {
       "get": {
         "summary": "One saved scan, with the caller's own allergy marks",
@@ -659,6 +825,12 @@
           "productName": { "type": "string" },
           "brand": { "type": "string" },
           "barcode": { "type": "string" },
+          "language": { "type": "string", "description": "Main language of the label, ISO 639-1; empty when unknown." },
+          "productNameVi": { "type": "string", "description": "Vietnamese translation of the name; empty for Vietnamese labels." },
+          "ingredientsVi": { "type": "string", "description": "Vietnamese translation of the ingredient list." },
+          "descriptionVi": { "type": "string", "description": "Vietnamese summary of the other label text." },
+          "onlineName": { "type": "string", "description": "Name found on Open Food Facts for labels in neither Vietnamese nor English." },
+          "onlineUrl": { "type": "string", "description": "Open Food Facts page of that product." },
           "kind": { "$ref": "#/components/schemas/FoodKind" },
           "basis": { "$ref": "#/components/schemas/NutrientBasis" },
           "servingSize": { "type": ["number", "null"]},
@@ -731,9 +903,127 @@
           "allergens": { "type": "array", "items": { "$ref": "#/components/schemas/AllergenFinding" } },
           "flags": { "type": "array", "items": { "$ref": "#/components/schemas/FoodNote" } },
           "issues": { "type": "array", "items": { "type": "string" } },
+          "personal": { "type": "array", "description": "Advice for each household member; computed when shown, never stored.", "items": { "$ref": "#/components/schemas/FoodMemberAdvice" } },
           "redCount": { "type": "integer" },
           "amberCount": { "type": "integer" },
           "greenCount": { "type": "integer" }
+        }
+      },
+      "FoodSex": {
+        "type": "string",
+        "enum": ["Male", "Female"]
+      },
+      "FoodActivity": {
+        "type": "string",
+        "enum": ["Light", "Moderate", "Vigorous"],
+        "description": "FAO/WHO/UNU 2004 activity level: Light (desk work), Moderate (on your feet or exercise most days), Vigorous."
+      },
+      "FoodMember": {
+        "type": "object",
+        "description": "One adult's measurements for personal advice. Health data: shared within the household, never sent to the AI.",
+        "properties": {
+          "id": { "type": "string", "description": "Stable key of the member's history; send it back unchanged, empty for a new member." },
+          "name": { "type": "string", "maxLength": 40 },
+          "sex": { "$ref": "#/components/schemas/FoodSex" },
+          "birthYear": { "type": ["integer", "null"], "description": "Null: 35 years is assumed." },
+          "heightCm": { "type": "number", "minimum": 100, "maximum": 230 },
+          "weightKg": { "type": "number", "minimum": 25, "maximum": 300 },
+          "activity": { "$ref": "#/components/schemas/FoodActivity" },
+          "waistCm": { "type": ["number", "null"], "description": "Latest measured waist; read-only, set through measurements." }
+        }
+      },
+      "HealthMeasurement": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "householdId": { "type": "integer" },
+          "memberId": { "type": "string" },
+          "date": { "type": "string", "format": "date" },
+          "weightKg": { "type": ["number", "null"]},
+          "heightCm": { "type": ["number", "null"]},
+          "waistCm": { "type": ["number", "null"]},
+          "recordedBy": { "type": "string" },
+          "createdAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "HealthMeasurementInput": {
+        "type": "object",
+        "description": "At least one of weight (25-300 kg), height (100-230 cm) and waist (40-200 cm).",
+        "properties": {
+          "memberId": { "type": "string" },
+          "date": { "type": "string", "description": "yyyy-MM-dd, not in the future; today (Vietnam) when empty." },
+          "weightKg": { "type": ["number", "null"]},
+          "heightCm": { "type": ["number", "null"]},
+          "waistCm": { "type": ["number", "null"]}
+        }
+      },
+      "HealthPoint": {
+        "type": "object",
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "weightKg": { "type": "number" }
+        }
+      },
+      "HealthMemberSummary": {
+        "type": "object",
+        "properties": {
+          "member": { "$ref": "#/components/schemas/FoodMember" },
+          "lastMeasuredDate": { "type": "string" },
+          "bmi": { "type": ["number", "null"]},
+          "bmiClass": { "type": "string", "description": "underweight, normal, overweight, obese (WHO cut-offs for Asian adults), or empty." },
+          "healthyWeightMinKg": { "type": ["number", "null"]},
+          "healthyWeightMaxKg": { "type": ["number", "null"]},
+          "change30DaysKg": { "type": ["number", "null"]},
+          "waistHighRisk": { "type": "boolean", "description": "Waist at or above the IDF cut-off for Asians (men 90 cm, women 80 cm)." },
+          "energyNeedKcal": { "type": ["number", "null"]},
+          "points": { "type": "array", "items": { "$ref": "#/components/schemas/HealthPoint" } },
+          "notes": { "type": "array", "items": { "$ref": "#/components/schemas/FoodNote" } }
+        }
+      },
+      "HealthOverview": {
+        "type": "object",
+        "properties": {
+          "members": { "type": "array", "items": { "$ref": "#/components/schemas/HealthMemberSummary" } },
+          "referenceVersion": { "type": "string" }
+        }
+      },
+      "FoodMemberSet": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "description": "The household id." },
+          "members": { "type": "array", "items": { "$ref": "#/components/schemas/FoodMember" } },
+          "updatedAtUtc": { "type": "string", "format": "date-time" },
+          "updatedBy": { "type": "string" }
+        }
+      },
+      "FoodMembersInput": {
+        "type": "object",
+        "properties": {
+          "members": { "type": "array", "maxItems": 6, "items": { "$ref": "#/components/schemas/FoodMember" } }
+        }
+      },
+      "FoodLimitShare": {
+        "type": "object",
+        "properties": {
+          "nutrient": { "type": "string", "enum": ["energy", "fat", "saturates", "sugars", "salt"]},
+          "amount": { "type": "number", "description": "kcal for energy, grams otherwise, in one portion." },
+          "dailyLimit": { "type": "number" },
+          "percent": { "type": "number" }
+        }
+      },
+      "FoodMemberAdvice": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "bmi": { "type": "number" },
+          "bmiClass": { "type": "string", "enum": ["underweight", "normal", "overweight", "obese"], "description": "WHO 2004 cut-offs for Asian adults." },
+          "energyNeedKcal": { "type": "number" },
+          "ageAssumed": { "type": "boolean" },
+          "portionSize": { "type": "number" },
+          "portionIs100": { "type": "boolean", "description": "No serving size on the label: the shares are per 100 g/ml." },
+          "shares": { "type": "array", "items": { "$ref": "#/components/schemas/FoodLimitShare" } },
+          "maxPortionsPerDay": { "type": ["number", "null"]},
+          "notes": { "type": "array", "items": { "$ref": "#/components/schemas/FoodNote" } }
         }
       },
       "FoodScan": {

@@ -58,6 +58,27 @@ namespace CarCareTracker.Controllers
         {
             return _foodLogic.GetHistory(UserId, limit ?? 30);
         }
+        /// <summary>The household members' measurements used for personal advice.</summary>
+        [HttpGet("members")]
+        public ActionResult<FoodMemberSet> Members()
+        {
+            return _foodLogic.GetMembers(UserId);
+        }
+        /// <summary>Replaces the household members' measurements; an empty list deletes them.</summary>
+        [HttpPut("members")]
+        public ActionResult<OperationResponse> SaveMembers([FromBody] FoodMembersInput input)
+        {
+            if (!HasBearer)
+            {
+                return NeedsBearer();
+            }
+            var result = _foodLogic.SaveMembers(UserId, User.Identity?.Name ?? string.Empty, input?.Members);
+            if (!result.Success)
+            {
+                return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid members", detail: result.Message);
+            }
+            return result;
+        }
         [HttpGet("scans/{id:int}")]
         public ActionResult<FoodScan> Scan(int id)
         {

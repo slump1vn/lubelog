@@ -126,6 +126,12 @@ function showFoodCheck(reading) {
         var unsure = reading && (reading.uncertain || []).indexOf(field) >= 0;
         $(this).toggleClass('bg-warning-subtle border-warning', !!unsure);
     });
+    var onlineName = reading && reading.onlineName;
+    form.find('.food-online').toggleClass('d-none', !onlineName);
+    $("#foodOnlineLink").text(onlineName || '').attr('href', (reading && reading.onlineUrl) || '#');
+    //the translation boxes matter only for labels that are not in Vietnamese.
+    var translated = reading && reading.language && reading.language != 'vi';
+    form.find('.food-translation').toggleClass('d-none', !translated && !(reading && (reading.ingredientsVi || reading.productNameVi)));
     form.removeClass('d-none');
     $("#foodResult").empty();
     form[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -237,6 +243,37 @@ function deleteFoodScan(scanId) {
 function saveFoodProfile() {
     var allergens = $("#foodProfile input:checked").map(function () { return $(this).val(); }).get();
     postFoodJson('/Food/SaveProfile', { allergens: allergens }, loadFood);
+}
+function addFoodMember() {
+    var rows = $("#foodMembers .food-member");
+    if (rows.length >= 6) {
+        return;
+    }
+    var row = rows.last().clone();
+    row.find('input').val('');
+    row.find('select').each(function () { this.selectedIndex = 0; });
+    $("#foodMembers").append(row);
+}
+function collectFoodMembers() {
+    var members = [];
+    $("#foodMembers .food-member").each(function () {
+        var row = $(this);
+        var get = function (name) { return row.find(`[data-member="${name}"]`).val(); };
+        var number = function (name) { var value = parseFloat(String(get(name) || '').replace(',', '.')); return isNaN(value) ? 0 : value; };
+        var name = (get('Name') || '').trim();
+        if (!name && !number('HeightCm') && !number('WeightKg')) {
+            return;
+        }
+        var year = parseInt(get('BirthYear'), 10);
+        members.push({ id: get('Id') || '', name: name, sex: get('Sex'), birthYear: isNaN(year) ? null : year, heightCm: number('HeightCm'), weightKg: number('WeightKg'), activity: get('Activity') });
+    });
+    return members;
+}
+function saveFoodMembers() {
+    postFoodJson('/Food/SaveMembers', { members: collectFoodMembers() }, loadFood);
+}
+function deleteFoodMembers() {
+    postFoodJson('/Food/SaveMembers', { members: [] }, loadFood);
 }
 function deleteFoodProfile() {
     postFoodJson('/Food/DeleteProfile', {}, loadFood);

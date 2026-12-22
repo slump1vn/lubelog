@@ -88,5 +88,93 @@ namespace CarCareTracker.Tests
             Assert.StartsWith("20/11/2026 10:15", text);
             Assert.Contains("BACH HOA XANH", text);
         }
+            [Fact]
+        public void ForeignLabelsKeepTheOriginalAndTheVietnameseTranslation()
+        {
+            var front = Label("food");
+            front.product_name = "チョコレートクッキー";
+            front.product_name_vi = "Bánh quy sô-cô-la";
+            front.language = "ja";
+            var back = Label("food");
+            back.language = "ja";
+            back.ingredients = "小麦粉、砂糖、乳製品、卵";
+            back.ingredients_vi = "Bột mì, đường, sản phẩm từ sữa, trứng";
+            back.description_vi = "Bảo quản nơi khô mát.";
+            back.uncertain = new List<string> { "ingredients_vi" };
+            var reading = FoodLogic.Merge(new List<FoodLogic.ModelLabel> { front, back });
+            Assert.Equal("ja", reading.Language);
+            Assert.Equal("チョコレートクッキー", reading.ProductName);
+            Assert.Equal("Bánh quy sô-cô-la", reading.ProductNameVi);
+            Assert.Contains("trứng", reading.IngredientsVi);
+            Assert.Equal("Bảo quản nơi khô mát.", reading.DescriptionVi);
+            Assert.Contains(nameof(FoodLabelReading.IngredientsVi), reading.Uncertain);
+            Assert.True(FoodLabelRules.IsForeign(reading));
+            //allergens are found in the translation when the original script has no matching words.
+            var analysis = FoodLabelRules.Analyze(reading);
+            Assert.Contains(analysis.Allergens, x => x.Group == "milk");
+            Assert.Contains(analysis.Allergens, x => x.Group == "eggs");
+        }
+
+        [Fact]
+        public void VietnameseLabelsCarryNoTranslationAndEnglishIsNotLookedUp()
+        {
+            var label = Label("food");
+            label.language = "vi";
+            label.product_name = "Bánh quy";
+            label.product_name_vi = "Bánh quy";
+            label.ingredients = "Bột mì";
+            label.ingredients_vi = "Bột mì";
+            var reading = FoodLogic.Merge(new List<FoodLogic.ModelLabel> { label });
+            Assert.Equal(string.Empty, reading.ProductNameVi);
+            Assert.Equal(string.Empty, reading.IngredientsVi);
+            Assert.False(FoodLabelRules.IsForeign(reading));
+            Assert.False(FoodLabelRules.IsForeign(new FoodLabelReading { Language = "en" }));
+            Assert.True(FoodLabelRules.IsForeign(new FoodLabelReading { Language = "ko" }));
+        }
+
+        [Fact]
+        public void TheSchemaAsksForTheLanguageAndTranslations()
+        {
+            var schema = FoodLogic.BuildSchema().ToJsonString();
+            foreach (var field in new[] { "language", "product_name_vi", "ingredients_vi", "description_vi" })
+            {
+                Assert.Contains($"\"{field}\"", schema);
+            }
+        }
+
+        [Fact]
+        public void OnlyOpenFoodFactsLinksAreKept()
+        {
+            Assert.Equal("https://world.openfoodfacts.org/product/4901234567894", FoodLabelRules.SafeOnlineUrl("https://world.openfoodfacts.org/product/4901234567894"));
+            Assert.Equal(string.Empty, FoodLabelRules.SafeOnlineUrl("https://evil.example/openfoodfacts.org"));
+            Assert.Equal(string.Empty, FoodLabelRules.SafeOnlineUrl("http://world.openfoodfacts.org/product/1"));
+            Assert.Equal(string.Empty, FoodLabelRules.SafeOnlineUrl("javascript:alert(1)"));
+            var cleaned = FoodLabelRules.Clean(new FoodLabelReading { Language = " JA ", OnlineUrl = "https://example.com" });
+            Assert.Equal("ja", cleaned.Language);
+            Assert.Equal(string.Empty, cleaned.OnlineUrl);
+        }
+
+        [Fact]
+        public void OpenFoodFactsProductPrefersTheVietnameseThenEnglishName()
+        {
+            var found = FoodLookup.ParseProduct("{\"status\":1,\"product\":{\"code\":\"4901234567894\",\"product_name\":\"ポッキー\",\"product_name_en\":\"Pocky Chocolate\",\"brands\":\"Glico\"}}");
+            Assert.NotNull(found);
+            Assert.Equal("Pocky Chocolate (Glico)", found!.Name);
+            Assert.Equal("https://world.openfoodfacts.org/product/4901234567894", found.Url);
+            var vietnamese = FoodLookup.ParseProduct("{\"status\":1,\"product\":{\"code\":\"1\",\"product_name\":\"x\",\"product_name_vi\":\"Bánh Glico\",\"brands\":\"Glico\"}}");
+            Assert.Equal("Bánh Glico", vietnamese!.Name);
+            Assert.Null(FoodLookup.ParseProduct("{\"status\":0}"));
+            Assert.Null(FoodLookup.ParseProduct("not json"));
+        }
+
+        [Fact]
+        public void OpenFoodFactsSearchKeepsOnlyAMatchingBrand()
+        {
+            var json = "{\"products\":[{\"code\":\"111\",\"product_name\":\"Other\",\"brands\":\"Lotte\"},{\"code\":\"222\",\"product_name\":\"Shin Ramyun\",\"brands\":\"Nongshim, 농심\"}]}";
+            var hit = FoodLookup.ParseSearch(json, new FoodLabelReading { Brand = "Nongshim", ProductName = "신라면" });
+            Assert.Equal("Shin Ramyun (Nongshim)", hit!.Name);
+            Assert.Equal("https://world.openfoodfacts.org/product/222", hit.Url);
+            Assert.Null(FoodLookup.ParseSearch(json, new FoodLabelReading { Brand = "Orion", ProductName = "초코파이" }));
+        }
     }
 }

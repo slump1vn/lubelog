@@ -34,7 +34,8 @@ namespace CarCareTracker.Controllers
             {
                 ModelConfigured = _foodLogic.ModelConfigured,
                 History = _foodLogic.GetHistory(UserId),
-                Profile = _foodLogic.GetProfile(UserId)
+                Profile = _foodLogic.GetProfile(UserId),
+                Members = _foodLogic.GetMembers(UserId).Members
             });
         }
         [HttpGet]
@@ -138,6 +139,18 @@ namespace CarCareTracker.Controllers
         {
             _foodLogic.DeleteProfile(UserId);
             return Json(OperationResponse.Succeed(T("Allergy profile deleted")));
+        }
+        /// <summary>Saves the household members' measurements for personal advice; an empty list deletes them.</summary>
+        [HttpPost]
+        public IActionResult SaveMembers([FromBody] FoodMembersInput input)
+        {
+            if (input == null)
+            {
+                return BadRequest();
+            }
+            var result = _foodLogic.SaveMembers(UserId, User.Identity?.Name ?? string.Empty, input.Members);
+            result.Message = T(result.Message);
+            return Json(result);
         }
     }
     /// <summary>Checks uploaded label photos: at most three, each at most 8 MB, JPEG or PNG by content (not by name).</summary>

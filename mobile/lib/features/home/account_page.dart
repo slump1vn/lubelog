@@ -5,8 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../auth/auth_controller.dart';
 
-class MorePage extends ConsumerWidget {
-  const MorePage({super.key});
+/// The signed-in account: who and where, devices, sign out.
+class AccountPage extends ConsumerWidget {
+  const AccountPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -14,7 +15,7 @@ class MorePage extends ConsumerWidget {
     final me = state is SignedIn ? state.me : null;
     final server = ref.watch(configProvider).server.host;
     return Scaffold(
-      appBar: AppBar(title: const Text('Thêm')),
+      appBar: AppBar(title: const Text('Tài khoản')),
       body: ListView(
         children: [
           ListTile(
@@ -24,28 +25,10 @@ class MorePage extends ConsumerWidget {
           ),
           const Divider(),
           ListTile(
-            key: const Key('more-reconciliation'),
-            leading: const Icon(Icons.fact_check_outlined),
-            title: const Text('Đối soát'),
-            subtitle: const Text(
-              'Ghi rõ các khoản ngân hàng không báo, chụp hóa đơn',
-            ),
-            onTap: () => context.go('/more/reconciliation'),
-          ),
-          ListTile(
-            key: const Key('more-food'),
-            leading: const Icon(Icons.qr_code_scanner),
-            title: const Text('Nhãn thực phẩm'),
-            subtitle: const Text(
-              'Chụp nhãn, xem đường, muối, chất béo và phụ gia',
-            ),
-            onTap: () => context.go('/more/food'),
-          ),
-          ListTile(
-            key: const Key('more-sessions'),
+            key: const Key('account-sessions'),
             leading: const Icon(Icons.devices),
             title: const Text('Thiết bị đang đăng nhập'),
-            onTap: () => context.go('/more/sessions'),
+            onTap: () => context.go('/overview/account/sessions'),
           ),
           const Divider(),
           ListTile(
