@@ -39,6 +39,10 @@ namespace CarCareTracker.Tests
         [InlineData(typeof(HaLimitDto), "HaLimit")]
         [InlineData(typeof(HaVehiclesDto), "HaVehicles")]
         [InlineData(typeof(HaReminderDto), "HaReminder")]
+        [InlineData(typeof(HaTasksDto), "HaTasks")]
+        [InlineData(typeof(HaTaskDto), "HaTask")]
+        [InlineData(typeof(HaTaskReminderDto), "HaTaskReminder")]
+        [InlineData(typeof(TaskMemberDto), "TaskMember")]
         public void EveryHomeAssistantFieldIsDocumented(Type dto, string schemaName)
         {
             var documented = HaSchemas().GetProperty(schemaName).GetProperty("properties").EnumerateObject().Select(x => x.Name).ToHashSet();
@@ -99,6 +103,14 @@ namespace CarCareTracker.Tests
         [InlineData(typeof(AiPaymentMatch), "AiPaymentMatch")]
         [InlineData(typeof(AiAttachPaymentRequest), "AiAttachPaymentRequest")]
         [InlineData(typeof(UploadedFiles), "UploadedFile")]
+        [InlineData(typeof(TaskMemberDto), "TaskMember")]
+        [InlineData(typeof(TaskReminderDto), "TaskReminder")]
+        [InlineData(typeof(TaskDto), "Task")]
+        [InlineData(typeof(TaskDoneDto), "TaskDone")]
+        [InlineData(typeof(TaskListDto), "TaskList")]
+        [InlineData(typeof(TaskInput), "TaskInput")]
+        [InlineData(typeof(TaskOccurrenceRequest), "TaskOccurrenceRequest")]
+        [InlineData(typeof(TaskSettingsDto), "TaskSettings")]
         public void EveryFieldIsDocumented(Type dto, string schemaName)
         {
             var documented = Schemas().GetProperty(schemaName).GetProperty("properties").EnumerateObject().Select(x => x.Name).ToHashSet();

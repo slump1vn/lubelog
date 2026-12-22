@@ -105,6 +105,27 @@
           }
         }
       }
+    },
+    "/api/v1/ha/tasks": {
+      "get": {
+        "summary": "The shared to-do list, what was finished today, and the reminders to send",
+        "operationId": "getHaTasks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HaTasks"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or signed-out token"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -301,6 +322,215 @@
           "dueInDistance": {
             "type": "integer",
             "nullable": true
+          }
+        }
+      },
+      "TaskMember": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "reminderChannel"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "User id, can be negative"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reminderChannel": {
+            "type": "string",
+            "enum": [
+              "app",
+              "ha"
+            ],
+            "description": "Where this member gets reminders at the exact time"
+          }
+        }
+      },
+      "HaTasks": {
+        "type": "object",
+        "required": [
+          "generatedAtUtc",
+          "today",
+          "openCount",
+          "todayCount",
+          "overdueCount",
+          "members",
+          "items",
+          "reminders"
+        ],
+        "properties": {
+          "generatedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "openCount": {
+            "type": "integer"
+          },
+          "todayCount": {
+            "type": "integer"
+          },
+          "overdueCount": {
+            "type": "integer"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskMember"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HaTask"
+            }
+          },
+          "reminders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HaTaskReminder"
+            }
+          }
+        }
+      },
+      "HaTask": {
+        "type": "object",
+        "required": [
+          "uid",
+          "id",
+          "occurrence",
+          "title",
+          "notes",
+          "assigneeId",
+          "assignee",
+          "dueDate",
+          "dueAt",
+          "important",
+          "repeats",
+          "done",
+          "bucket",
+          "completedAtUtc",
+          "createdById",
+          "createdBy"
+        ],
+        "properties": {
+          "uid": {
+            "type": "string",
+            "description": "\"id\" or \"id:yyyy-MM-dd\": the task and the occurrence"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "occurrence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "title": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "assigneeId": {
+            "type": "integer",
+            "description": "0 for everybody"
+          },
+          "assignee": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "dueAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "important": {
+            "type": "boolean"
+          },
+          "repeats": {
+            "type": "boolean"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "bucket": {
+            "type": "string",
+            "enum": [
+              "overdue",
+              "today",
+              "week",
+              "later",
+              "none",
+              "done"
+            ]
+          },
+          "completedAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdById": {
+            "type": "integer"
+          },
+          "createdBy": {
+            "type": "string"
+          }
+        }
+      },
+      "HaTaskReminder": {
+        "type": "object",
+        "required": [
+          "key",
+          "at",
+          "uid",
+          "title",
+          "text",
+          "memberIds"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Stable id, to send a reminder only once"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uid": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "When it is due, in Vietnamese"
+          },
+          "memberIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
           }
         }
       }

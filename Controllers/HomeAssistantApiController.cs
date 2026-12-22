@@ -27,8 +27,9 @@ namespace CarCareTracker.Controllers
         private readonly IVehicleLogic _vehicleLogic;
         private readonly IReminderHelper _reminderHelper;
         private readonly IUserLogic _userLogic;
+        private readonly ITaskLogic _taskLogic;
         public HomeAssistantApiController(IBudgetLogic budgetLogic, ISepayLogic sepayLogic, IBankTransactionDataAccess transactionData,
-            IVehicleDataAccess vehicleData, IReminderRecordDataAccess reminderData, IVehicleLogic vehicleLogic, IReminderHelper reminderHelper, IUserLogic userLogic)
+            IVehicleDataAccess vehicleData, IReminderRecordDataAccess reminderData, IVehicleLogic vehicleLogic, IReminderHelper reminderHelper, IUserLogic userLogic, ITaskLogic taskLogic)
         {
             _budgetLogic = budgetLogic;
             _sepayLogic = sepayLogic;
@@ -38,6 +39,7 @@ namespace CarCareTracker.Controllers
             _vehicleLogic = vehicleLogic;
             _reminderHelper = reminderHelper;
             _userLogic = userLogic;
+            _taskLogic = taskLogic;
         }
         private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0");
 
@@ -89,6 +91,12 @@ namespace CarCareTracker.Controllers
         {
             var (days, distance) = HomeAssistantRules.Thresholds(withinDays, withinKm);
             return HomeAssistantRules.Vehicles(GetReminders(days, distance));
+        }
+        /// <summary>The shared to-do list: open tasks, what was finished today, and the reminders Home Assistant should send.</summary>
+        [HttpGet("tasks")]
+        public ActionResult<HaTasksDto> Tasks()
+        {
+            return _taskLogic.GetForHomeAssistant(UserId);
         }
         private List<HaReminderDto> GetReminders(int withinDays, int withinDistance)
         {

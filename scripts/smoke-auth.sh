@@ -75,6 +75,22 @@ curl -sf -H "Authorization: Bearer $ACCESS" "$BASE/api/v1/finance/transactions?l
 [ "$(status -H "Authorization: Bearer not-a-token" "$BASE/api/v1/me")" = 401 ] || fail "forged token"
 pass "API v1 answers with the token, and only the API does"
 
+# 5b. Shared tasks: a retry adds one, a stale change is refused, pressing done twice counts once.
+AUTH="Authorization: Bearer $ACCESS"; JSON="Content-Type: application/json"
+TASK='{"title":"Smoke","dueDate":"2030-01-31","repeat":"FREQ=MONTHLY;BYMONTHDAY=-1","reminderMinutes":[0]}'
+[ "$(status -b "$WEB" -X POST "$BASE/api/v1/tasks" -H "$JSON" -d "$TASK")" = 403 ] || fail "a cookie alone added a task"
+ID="$(curl -sf -X POST "$BASE/api/v1/tasks" -H "$AUTH" -H "$JSON" -H "Idempotency-Key: smoke-task-1" -d "$TASK" | json 'd["id"]')" || fail "add task"
+[ "$(status -X POST "$BASE/api/v1/tasks" -H "$AUTH" -H "$JSON" -H "Idempotency-Key: smoke-task-1" -d "$TASK")" = 200 ] || fail "retry must return the first task"
+[ "$(status -X PUT "$BASE/api/v1/tasks/$ID" -H "$AUTH" -H "$JSON" -d "$TASK")" = 428 ] || fail "If-Match must be required"
+[ "$(status -X PUT "$BASE/api/v1/tasks/$ID" -H "$AUTH" -H "$JSON" -H 'If-Match: "99"' -d "$TASK")" = 412 ] || fail "stale task change accepted"
+for i in 1 2; do curl -sf -X POST "$BASE/api/v1/tasks/$ID/complete" -H "$AUTH" -H "$JSON" -d '{"occurrence":"2030-01-31"}' | json 'd["dueDate"]' | grep -q 2030-02-28 || fail "complete $i"; done
+curl -sf -H "$AUTH" "$BASE/api/v1/tasks" | json '(len(d["open"]), len(d["done"]))' | grep -q '(1, 1)' || fail "task list"
+HA="$(curl -sf -b "$WEB" -X POST "$BASE/Home/CreateHomeAssistantToken" | json 'd["message"]')"
+curl -sf -H "Authorization: Bearer $HA" "$BASE/api/v1/ha/tasks" | json 'd["openCount"]' | grep -q 1 || fail "Home Assistant tasks"
+[ "$(status -H "Authorization: Bearer $HA" "$BASE/api/v1/tasks")" = 401 ] || fail "a Home Assistant code read the app API"
+[ "$(status -X DELETE -H "$AUTH" "$BASE/api/v1/tasks/$ID")" = 204 ] || fail "delete task"
+pass "shared tasks for the app and Home Assistant"
+
 # 6. Refresh rotates; the old refresh token coming back ends the app session.
 curl -sf -X POST "$BASE/oauth/token" -d grant_type=refresh_token -d client_id=$CLIENT --data-urlencode "refresh_token=$REFRESH1" -o "$WORK/token2.json" || fail "refresh"
 ACCESS2="$(json 'd["access_token"]' < "$WORK/token2.json")"; REFRESH2="$(json 'd["refresh_token"]' < "$WORK/token2.json")"
