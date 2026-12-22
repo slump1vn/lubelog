@@ -122,6 +122,15 @@ namespace CarCareTracker.Tests
             Assert.Equal(3, HouseholdRules.Resolve(5, false, new[] { 9, 3 }));
             Assert.Equal(7, HouseholdRules.Resolve(7, false, Array.Empty<int>()));
         }
+
+        [Theory]
+        [InlineData(null, "admin")]
+        [InlineData("  ", "admin")]
+        [InlineData(" Sói ", "Sói")]
+        public void RootAccountShowsTheNameFromTheSettings(string? setting, string expected)
+        {
+            Assert.Equal(expected, HouseholdRules.RootDisplayName(setting));
+        }
     }
 
     public class StatementTests

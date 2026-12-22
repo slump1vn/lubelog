@@ -20,9 +20,15 @@ from homeassistant.const import CONF_TOKEN, CONF_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 
-from custom_components.soitho.const import DOMAIN, EVENT_ASSIGNED, EVENT_REMINDER
+from custom_components.soitho.const import (
+    CONF_MEMBER_USERS,
+    DOMAIN,
+    EVENT_ASSIGNED,
+    EVENT_REMINDER,
+)
 
 URL = "http://app.test:8080"
 TASKS = f"{URL}/api/v1/ha/tasks"
@@ -92,10 +98,13 @@ class Server:
         self.http.clear_requests()
         self.http.get(TASKS, json=data, status=status)
 
-    async def start(self) -> MockConfigEntry:
-        """Set the integration up."""
+    async def start(self, **users: str) -> MockConfigEntry:
+        """Set the integration up, with users as {"m<member id>": user id}."""
         entry = MockConfigEntry(
-            domain=DOMAIN, unique_id=URL, data={CONF_URL: URL, CONF_TOKEN: TOKEN}
+            domain=DOMAIN,
+            unique_id=URL,
+            data={CONF_URL: URL, CONF_TOKEN: TOKEN},
+            options={CONF_MEMBER_USERS: {k[1:]: v for k, v in users.items()}},
         )
         entry.add_to_hass(self.hass)
         await self.hass.config_entries.async_setup(entry.entry_id)
@@ -114,6 +123,33 @@ async def later(hass: HomeAssistant, freezer: FrozenDateTimeFactory, at: str) ->
     freezer.move_to(at)
     async_fire_time_changed(hass, datetime.fromisoformat(at))
     await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def phone(hass: HomeAssistant, name: str, user_id: str) -> MockConfigEntry:
+    """Sign a phone in, the way the Home Assistant app does."""
+    entry = MockConfigEntry(
+        domain="mobile_app",
+        data={
+            "app_data": {"push_token": "t", "push_url": f"http://push.test/{name}"},
+            "app_id": "io.homeassistant.test",
+            "app_name": "Home Assistant",
+            "app_version": "1",
+            "device_id": name,
+            "device_name": name,
+            "manufacturer": "x",
+            "model": "x",
+            "os_name": "x",
+            "os_version": "1",
+            "supports_encryption": False,
+            "user_id": user_id,
+            "webhook_id": f"hook-{name}",
+        },
+        title=name,
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
 
 
 async def items(hass: HomeAssistant, entity_id: str) -> list[dict[str, Any]]:
@@ -310,11 +346,13 @@ async def test_ready_made_automations(
     package = yaml.safe_load(
         (ROOT / "packages" / "soitho_viec_nha.yaml").read_text(encoding="utf-8")
     )
-    soi = async_mock_service(hass, "notify", "mobile_app_iphone_soi")
-    tho = async_mock_service(hass, "notify", "mobile_app_iphone_tho")
+    await phone(hass, "iphone_soi", "user-soi")
+    await phone(hass, "iphone_tho", "user-tho")
     old = item(1, "Đổ rác")
     server.says(answer(old))
-    await server.start()
+    await server.start(m1="user-soi", m2="user-tho")
+    soi = async_mock_service(hass, "notify", "mobile_app_iphone_soi")
+    tho = async_mock_service(hass, "notify", "mobile_app_iphone_tho")
     assert await async_setup_component(hass, "script", {"script": package["script"]})
     assert await async_setup_component(
         hass, "automation", {"automation": package["automation"]}
@@ -358,6 +396,57 @@ async def test_ready_made_automations(
     await later(hass, freezer, "2026-12-23T00:00:00+00:00")
     assert soi[-1].data["title"] == "📋 Việc hôm nay"
     assert soi[-1].data["message"] == "• Đổ rác"
+
+
+async def test_new_phone_needs_no_change(hass: HomeAssistant, server: Server) -> None:
+    """Notifications follow the user, not the name of the phone."""
+    old = await phone(hass, "Phone A", "user-soi")
+    await phone(hass, "Phone C", "user-tho")
+    server.says(answer())
+    await server.start(m1="user-soi", m2="user-tho")
+
+    async def sent(**data: Any) -> list[str]:
+        server.http.clear_requests()
+        for name in ("Phone A", "Phone B", "Phone C"):
+            server.http.post(f"http://push.test/{name}", json={}, status=201)
+        await hass.services.async_call(
+            DOMAIN, "notify_member", {"message": "x", **data}, blocking=True
+        )
+        return sorted(c[1].path for c in server.http.mock_calls)
+
+    assert await sent(member="Sói") == ["/Phone A"]
+    await phone(hass, "Phone B", "user-soi")
+    assert await sent(member="Sói") == ["/Phone A", "/Phone B"]
+    await hass.config_entries.async_remove(old.entry_id)
+    await hass.async_block_till_done()
+    assert await sent(member="Sói") == ["/Phone B"]
+    assert await sent() == ["/Phone B", "/Phone C"]
+    assert await sent(member="Ai đó") == []
+
+
+async def test_choose_who_is_who(hass: HomeAssistant, server: Server) -> None:
+    """Asked for in Repairs until every member has a user."""
+    user = await hass.auth.async_create_user("sói")
+    other = await hass.auth.async_create_user("Khác")
+    server.says(answer())
+    entry = await server.start()
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, "member_users").translation_placeholders == {
+        "names": "Sói, Thỏ"
+    }
+    form = await hass.config_entries.options.async_init(entry.entry_id)
+    suggested = {
+        str(k): (k.description or {}).get("suggested_value")
+        for k in form["data_schema"].schema
+    }
+    assert suggested == {"Sói": user.id, "Thỏ": None}
+    await hass.config_entries.options.async_configure(
+        form["flow_id"], {"Sói": user.id, "Thỏ": other.id}
+    )
+    await hass.async_block_till_done()
+    assert entry.options == {CONF_MEMBER_USERS: {"1": user.id, "2": other.id}}
+    assert entry.state is ConfigEntryState.LOADED
+    assert issues.async_get_issue(DOMAIN, "member_users") is None
 
 
 def test_dashboard_uses_real_entities() -> None:

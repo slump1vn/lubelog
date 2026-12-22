@@ -1,1 +1,12 @@
-pytest-homeassistant-custom-component
+# What mobile_app imports, so the tests can sign phones in. Install these with
+# the versions of the installed Home Assistant (docs/HOME-ASSISTANT.md).
+Pillow
+PyNaCl
+PyTurboJPEG
+ha-ffmpeg
+hass-nabucasa
+hassil
+home-assistant-intents
+mutagen
+pymicro-vad
+pyspeex-noise

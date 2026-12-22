@@ -14,3 +14,9 @@ EVENT_ASSIGNED = "soitho_task_assigned"
 
 SERVICE_COMPLETE_TASK = "complete_task"
 ATTR_UID = "uid"
+
+SERVICE_NOTIFY_MEMBER = "notify_member"
+ATTR_MEMBER = "member"
+# Option: member id on the server (as text) to Home Assistant user id. Ids, so
+# that neither a new name nor a new phone breaks it.
+CONF_MEMBER_USERS = "member_users"

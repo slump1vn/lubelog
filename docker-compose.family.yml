@@ -36,6 +36,8 @@ services:
       - LUBELOGGER_FAMILY_DEFAULTS=true
       # Cả nhà dùng chung một sổ tài chính: mọi tài khoản đăng nhập đều thấy cùng ngân sách, tài khoản chung và giao dịch.
       - LUBELOGGER_SHARED_HOUSEHOLD=true
+      # Tên hiện cho tài khoản quản trị trong Việc nhà, Ngân sách và Home Assistant (mặc định "admin"). Không đổi tên đăng nhập.
+      # - LUBELOGGER_ROOT_DISPLAY_NAME=Tên của bạn
       # AI tại nhà: bỏ dấu # ở dòng dưới sau khi chạy Ollama (--profile ai) và tải mô hình:
       #   docker compose -f docker-compose.family.yml exec ollama ollama pull qwen2.5:7b
       # Khi chưa bật, trợ lý vẫn đọc được các câu thông dụng bằng bộ quy tắc có sẵn.

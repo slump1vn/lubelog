@@ -37,7 +37,7 @@ Hợp đồng API: [`wwwroot/api/openapi-ha.json`](../wwwroot/api/openapi-ha.jso
      packages: !include_dir_named packages
    ```
    rồi chép `homeassistant/packages/soitho.yaml` vào `packages/soitho.yaml`.
-4. **Đổi tên dịch vụ thông báo**: trong `soitho.yaml`, thay `notify.mobile_app_iphone_soi` và `notify.mobile_app_iphone_tho` bằng tên thật của hai iPhone (HA → Công cụ nhà phát triển → Dịch vụ → gõ `notify.mobile_app`). Hai iPhone cần cài app *Home Assistant Companion* và bật thông báo.
+4. **Chọn người nhận thông báo**: cài tích hợp Sói & Thỏ và chọn ai là ai, xem bước 3 và 4 của mục *Việc nhà* bên dưới. Không phải sửa tên điện thoại trong file nào.
 5. **Thêm dashboard**: chép `homeassistant/dashboards/soitho.yaml` vào `dashboards/soitho.yaml` và thêm vào `configuration.yaml`:
    ```yaml
    lovelace:
@@ -67,7 +67,10 @@ Phần này dùng một tích hợp riêng trong `homeassistant/custom_component
 1. **Tạo mã mới**: web → **Tài khoản → Thiết bị đang đăng nhập** → tích ô *Cho phép bấm Xong việc nhà* → **Tạo mã cho Home Assistant**. Mã cũ của phần tài chính cứ để nguyên.
 2. Chép thư mục `homeassistant/custom_components/soitho` vào `<config>/custom_components/soitho`, rồi **khởi động lại HA**.
 3. **Cài đặt → Thiết bị & dịch vụ → Thêm tích hợp → Sói & Thỏ**. Điền địa chỉ app (ví dụ `http://192.168.100.121:8080`) và mã ở bước 1.
-4. Chép `homeassistant/packages/soitho_viec_nha.yaml` vào `<config>/packages/`. Sửa bảng `phones` ở đầu file: bên trái là tên từng người **đúng như trong app**, bên phải là dịch vụ thông báo của điện thoại người đó.
+4. **Chọn ai là ai**: ở tích hợp Sói & Thỏ bấm **Cấu hình**, chọn người dùng HA cho từng người trong app. Chép `homeassistant/packages/soitho_viec_nha.yaml` vào `<config>/packages/`, không cần sửa gì.
+   - Mỗi người cần **một người dùng HA riêng** (Cài đặt → Con người) và đăng nhập app *Home Assistant Companion* bằng người dùng đó.
+   - Đổi điện thoại: đăng nhập trên máy mới bằng người dùng cũ là xong. Xóa máy cũ ở Cài đặt → Thiết bị & dịch vụ → Mobile App để nó không nhận nữa.
+   - Một người có nhiều máy thì máy nào cũng nhận. Nút **Xong** bấm ở máy nào cũng được.
 5. Chép lại `homeassistant/dashboards/soitho.yaml` (có thêm trang **Việc nhà**), kiểm tra cấu hình, rồi khởi động lại HA.
 6. Mỗi người muốn HA nhắc đúng giờ thì vào web hoặc app Sói & Thỏ, tab **Việc nhà → Nhắc việc của tôi**, chọn **Home Assistant**. Mặc định là app. iPhone nên chọn Home Assistant.
 7. Trên tablet, mở `/lovelace-soitho/viec-nha`. Chạm một việc để xong, chạm lại để hoàn tác. Thêm và sửa việc thì làm trên web hoặc app.
@@ -90,8 +93,9 @@ Phần này dùng một tích hợp riêng trong `homeassistant/custom_component
 - Việc tích *Không hiện trên Home Assistant* không bao giờ gửi sang HA. Hãy dùng ô này cho việc riêng tư, vì ai đứng trước tablet cũng đọc được danh sách.
 - Việc bấm xong từ tablet hoặc từ nút thông báo được ghi là "Home Assistant" trong danh sách đã xong, vì HA không biết ai bấm.
 - HA tắt đúng lúc cần nhắc: nếu bật lại trong vòng 1 giờ thì vẫn nhắc bù.
+- Gửi thông báo từ automation của bạn: hành động `soitho.notify_member` (`member` là tên trong app, bỏ trống là cả nhà; `title`, `message`, `data`).
 - Tự viết automation: sự kiện `soitho_task_reminder` (`uid`, `title`, `text`, `members`), `soitho_task_assigned` (thêm `created_by`, `due`), và hành động `soitho.complete_task`.
-- Chạy test của tích hợp: `cd homeassistant && pip install -r tests/requirements.txt && pytest`.
+- Chạy test của tích hợp: xem các lệnh cài trong `.github/workflows/homeassistant.yml`, rồi `cd homeassistant && pytest`.
 
 ## Những gì HA nhận được
 

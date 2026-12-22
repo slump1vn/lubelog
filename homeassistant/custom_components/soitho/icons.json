@@ -14,6 +14,7 @@
     }
   },
   "services": {
-    "complete_task": { "service": "mdi:check" }
+    "complete_task": { "service": "mdi:check" },
+    "notify_member": { "service": "mdi:account-arrow-right" }
   }
 }

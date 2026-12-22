@@ -45,6 +45,23 @@
       "reconfigure_successful": "Saved"
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Who is who",
+        "description": "Choose the Home Assistant user of each person. Notifications go to every phone where that user is signed in to the Home Assistant app, so a new phone needs no change here."
+      }
+    },
+    "abort": {
+      "not_loaded": "The Sói & Thỏ integration is not running."
+    }
+  },
+  "issues": {
+    "member_users": {
+      "title": "Choose who gets the task notifications",
+      "description": "No Home Assistant user is chosen for: {names}. Open Settings → Devices & services → Sói & Thỏ → Configure."
+    }
+  },
   "entity": {
     "todo": {
       "all": {
@@ -85,6 +102,28 @@
         "uid": {
           "name": "UID",
           "description": "The uid from the reminder event."
+        }
+      }
+    },
+    "notify_member": {
+      "name": "Notify a person",
+      "description": "Sends to every phone where the person's Home Assistant user is signed in.",
+      "fields": {
+        "member": {
+          "name": "Person",
+          "description": "Name as in the app. Empty: everyone."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Title of the notification."
+        },
+        "message": {
+          "name": "Message",
+          "description": "Text of the notification."
+        },
+        "data": {
+          "name": "Data",
+          "description": "Extra data for the Home Assistant app, such as buttons."
         }
       }
     }

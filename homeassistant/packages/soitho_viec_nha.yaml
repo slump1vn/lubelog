@@ -1,10 +1,8 @@
 # Sói & Thỏ – thông báo Việc nhà. Cần cài tích hợp custom_components/soitho trước (docs/HOME-ASSISTANT.md).
 # Chép vào <config>/packages/soitho_viec_nha.yaml.
 #
-# Chỉ cần sửa MỘT chỗ: bảng "phones" ngay dưới đây.
-#   Bên trái: tên từng người đúng như trong app (tab Việc nhà, phần "Việc của …" hoặc "Người làm").
-#   Bên phải: dịch vụ thông báo của điện thoại người đó
-#   (Công cụ nhà phát triển → Hành động → gõ "notify.mobile_app").
+# Không cần sửa gì trong file này. Thông báo gửi theo người dùng Home Assistant, không theo tên điện thoại:
+# chọn ai là ai ở Cài đặt → Thiết bị & dịch vụ → Sói & Thỏ → Cấu hình.
 
 script:
   soitho_bao_viec:
@@ -24,14 +22,9 @@ script:
       uid:
         description: "Việc để nút Xong đánh dấu (không bắt buộc)"
     sequence:
-      - variables:
-          phones:
-            "Sói": notify.mobile_app_iphone_soi
-            "Thỏ": notify.mobile_app_iphone_tho
-      - condition: template
-        value_template: "{{ member in phones }}"
-      - action: "{{ phones[member] }}"
+      - action: soitho.notify_member
         data:
+          member: "{{ member }}"
           title: "{{ title }}"
           message: "{{ message }}"
           data:
