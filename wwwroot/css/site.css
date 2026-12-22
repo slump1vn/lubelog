@@ -1007,3 +1007,21 @@ html[data-bs-theme="dark"] .swal2-validation-message {
 body:has(#assistantLauncher) .lubelogger-body-container {
     padding-bottom: 5.5rem;
 }
+
+/* Settings: one screen, section list on the left (a scrollable strip on phones) */
+.settings-nav {
+    position: sticky;
+    top: 0.5rem;
+}
+@media (max-width: 767.98px) {
+    .settings-nav {
+        position: static;
+        flex-direction: row;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+    .settings-nav .list-group-item {
+        flex: 0 0 auto;
+        border-radius: var(--bs-list-group-border-radius);
+    }
+}
