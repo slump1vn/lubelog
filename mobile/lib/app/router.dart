@@ -14,6 +14,7 @@ import '../features/receipt/receipt_page.dart';
 import '../features/reconciliation/reconciliation_page.dart';
 import '../features/tasks/tasks_page.dart';
 import '../features/sessions/sessions_page.dart';
+import '../features/overview/overview_details.dart';
 import '../features/overview/overview_page.dart';
 import '../features/transactions/transactions_page.dart';
 import '../features/login/login_page.dart';
@@ -51,6 +52,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/overview',
                 builder: (_, _) => const OverviewPage(),
                 routes: [
+                  GoRoute(
+                    path: 'balance',
+                    builder: (_, _) => const BalanceDetailPage(),
+                  ),
+                  GoRoute(
+                    path: 'cycle',
+                    builder: (_, _) => const CycleDetailPage(),
+                  ),
+                  GoRoute(
+                    path: 'upcoming',
+                    builder: (_, _) => const UpcomingDetailPage(),
+                  ),
                   GoRoute(
                     path: 'account',
                     builder: (_, _) => const AccountPage(),

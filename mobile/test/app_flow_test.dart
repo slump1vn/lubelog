@@ -217,7 +217,14 @@ void main() {
       expect(find.text('Ngày 17/30'), findsOneWidget);
       expect(find.text('+25.000.000 ₫'), findsOneWidget);
       expect(find.text('−9.800.000 ₫'), findsOneWidget);
+      expect(find.byKey(const Key('tasks-widget')), findsOneWidget);
+      expect(find.textContaining('300.000 ₫ suy ra từ số dư'), findsNothing);
+      // The whole card opens its detail, where the full explanation is.
+      await tester.tap(find.byKey(const Key('cycle-widget')));
+      await tester.pumpAndSettle();
       expect(find.textContaining('300.000 ₫ suy ra từ số dư'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Giao dich 2'), 200);
       expect(find.text('Trả nợ'), findsOneWidget);
       expect(find.text('+16.000.000 ₫'), findsOneWidget);
