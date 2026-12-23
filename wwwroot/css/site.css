@@ -1025,3 +1025,7 @@ body:has(#assistantLauncher) .lubelogger-body-container {
         border-radius: var(--bs-list-group-border-radius);
     }
 }
+
+/* Widgets on the finance overview open their detail when clicked. */
+.finance-widget { cursor: pointer; }
+.finance-widget:hover, .finance-widget:focus-visible { box-shadow: 0 0 0 .15rem rgba(var(--bs-primary-rgb), .35); }

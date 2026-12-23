@@ -151,3 +151,18 @@ function deleteTask() {
 function saveTaskSettings() {
     postTask('Settings', { reminderChannel: $("#taskReminderChannel").val() });
 }
+
+// "Việc cần làm" widget on the overview.
+function loadOverviewTasks() {
+    var holder = $("#overviewTasks");
+    if (!holder.length) { return; }
+    $.get('/Task/Widget', function (data) {
+        holder.html(data);
+    });
+}
+function completeOverviewTask(id, occurrence) {
+    postTask('Complete', { id: id, occurrence: occurrence }, loadOverviewTasks, loadOverviewTasks);
+}
+function openTasksTab() {
+    $("#tasks-tab").first().tab('show');
+}

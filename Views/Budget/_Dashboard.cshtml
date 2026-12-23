@@ -20,8 +20,14 @@
     const double chartWidth = 300, chartHeight = 80;
     var history = Model.BalanceHistory;
     var points = DashboardRules.SparklinePoints(history, chartWidth, chartHeight);
+    string UpcomingWhen(UpcomingMoney item)
+    {
+        int days = item.Date.DayNumber - Model.Today.DayNumber;
+        return Day(item.Date) + " · " + (days == 0 ? T("Today") : string.Format(T("in {0} days"), days));
+    }
 }
 <div id="financeDashboard" class="finance-dashboard mx-auto" style="max-width:760px">
+    <div id="overviewTasks" class="mt-2"></div>
     @if (!hasAccount)
     {
         <div class="card mt-2">
@@ -38,17 +44,21 @@
         {
             <div class="alert alert-warning mt-2 mb-0">@T("SePay is not connected yet. Set LUBELOGGER_SEPAY_API_KEY (and optionally LUBELOGGER_SEPAY_WEBHOOK_SECRET) on the server.")</div>
         }
-        <div class="card mt-2">
+        @* Each block is a widget: a short summary that opens the full detail in a dialog. *@
+        <div class="card mt-2 finance-widget" role="button" tabindex="0" data-detail="balance" aria-label="@T("Shared account"): @T("Details")">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start gap-2">
                     <div class="text-muted small">
                         <i class="bi bi-bank me-1"></i>@T("Shared account")
                         <span class="ms-1">@account.Account.BankName @maskedNumber</span>
                     </div>
-                    @if (account.ApiConfigured)
-                    {
-                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="syncBudgetAccount(this)" title="@T("Sync now")" aria-label="@T("Sync now")"><i class="bi bi-arrow-repeat"></i></button>
-                    }
+                    <div class="d-flex align-items-center gap-1">
+                        @if (account.ApiConfigured)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation(); syncBudgetAccount(this)" title="@T("Sync now")" aria-label="@T("Sync now")"><i class="bi bi-arrow-repeat"></i></button>
+                        }
+                        <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
+                    </div>
                 </div>
                 <div class="text-muted small mt-2">@T("Balance")</div>
                 <div class="display-6 fw-semibold text-break">@(account.Balance.HasValue ? Money(account.Balance.Value) : "---")</div>
@@ -65,81 +75,43 @@
             </div>
         </div>
 
-        <div class="row g-2 mt-0">
-            <div class="col-6 col-md-4">
-                <div class="card h-100"><div class="card-body p-2 p-md-3">
-                    <div class="text-muted small"><i class="bi bi-arrow-down-left me-1"></i>@T("Money in this cycle")</div>
-                    <div class="fs-5 fw-semibold text-success text-break">@Money(account.CycleIn)</div>
-                    @if (account.CycleUnrecordedIn > 0)
-                    {
-                        <div class="small text-muted">@string.Format(T("incl. {0} found from the balance"), Money(account.CycleUnrecordedIn))</div>
-                    }
-                </div></div>
-            </div>
-            <div class="col-6 col-md-4">
-                <div class="card h-100"><div class="card-body p-2 p-md-3">
-                    <div class="text-muted small"><i class="bi bi-arrow-up-right me-1"></i>@T("Money out this cycle")</div>
-                    <div class="fs-5 fw-semibold text-danger text-break">@Money(account.CycleOut)</div>
-                    @if (account.CycleUnrecordedOut > 0)
-                    {
-                        <a href="#" class="small text-muted d-block" onclick="openBudgetSettings(); return false;">@string.Format(T("incl. {0} found from the balance"), Money(account.CycleUnrecordedOut)) <i class="bi bi-chevron-right"></i></a>
-                    }
-                </div></div>
-            </div>
-            <div class="col-12 col-md-4">
-                <div class="card h-100"><div class="card-body p-2 p-md-3">
-                    <div class="text-muted small"><i class="bi bi-plus-slash-minus me-1"></i>@T("Net this cycle")</div>
-                    <div class="fs-5 fw-semibold text-break @(Model.Net >= 0 ? "text-success" : "text-danger")">@Signed(Model.Net)</div>
-                </div></div>
-            </div>
-        </div>
-
-        <div class="card mt-2">
+        <div class="card mt-2 finance-widget" role="button" tabindex="0" data-detail="cycle" aria-label="@T("Budget cycle"): @T("Details")">
             <div class="card-body">
                 <div class="d-flex justify-content-between small">
                     <span>@T("Budget cycle") @Day(account.CycleStart) – @Day(Model.CycleEnd)</span>
-                    <span class="text-muted">@string.Format(T("Day {0} of {1}"), Model.DayOfCycle, Model.DaysInCycle)</span>
+                    <span class="text-muted">@string.Format(T("Day {0} of {1}"), Model.DayOfCycle, Model.DaysInCycle) <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
                 </div>
                 <div class="progress mt-1" role="progressbar" aria-label="@T("Budget cycle")" aria-valuenow="@cyclePercent" aria-valuemin="0" aria-valuemax="100" style="height:6px">
                     <div class="progress-bar" style="width:@cyclePercent%"></div>
                 </div>
-                @if (Model.ProjectedOut.HasValue)
-                {
-                    <div class="small text-muted mt-2">@string.Format(T("At this pace the account pays out about {0} this cycle."), Money(Model.ProjectedOut.Value))</div>
-                }
-                @if (history.Count > 1)
-                {
-                    var low = history.Min(x => x.Balance);
-                    var high = history.Max(x => x.Balance);
-                    <div class="mt-3">
-                        <div class="text-muted small mb-1">@T("Balance this cycle")</div>
-                        <svg viewBox="-2 -4 @(chartWidth + 4) @(chartHeight + 8)" preserveAspectRatio="none" class="w-100 text-primary" style="height:96px" role="img"
-                             aria-label="@string.Format(T("Balance from {0} to {1}, lowest {2}, highest {3}"), Day(history[0].Date), Day(history[^1].Date), Money(low), Money(high))">
-                            <polyline points="0,@chartHeight @points @chartWidth,@chartHeight" fill="currentColor" fill-opacity="0.12" stroke="none" />
-                            <polyline points="@points" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round" />
-                        </svg>
-                        <div class="d-flex justify-content-between small text-muted">
-                            <span>@Day(history[0].Date)</span>
-                            <span>@T("Lowest") @Money(low) · @T("Highest") @Money(high)</span>
-                            <span>@Day(history[^1].Date)</span>
-                        </div>
+                <div class="row g-2 mt-1">
+                    <div class="col-4">
+                        <div class="text-muted small"><i class="bi bi-arrow-down-left me-1"></i>@T("Money in this cycle")</div>
+                        <div class="fw-semibold text-success text-break">@Money(account.CycleIn)</div>
                     </div>
-                }
+                    <div class="col-4">
+                        <div class="text-muted small"><i class="bi bi-arrow-up-right me-1"></i>@T("Money out this cycle")</div>
+                        <div class="fw-semibold text-danger text-break">@Money(account.CycleOut)</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted small"><i class="bi bi-plus-slash-minus me-1"></i>@T("Net this cycle")</div>
+                        <div class="fw-semibold text-break @(Model.Net >= 0 ? "text-success" : "text-danger")">@Signed(Model.Net)</div>
+                    </div>
+                </div>
             </div>
         </div>
 
         @if (Model.Upcoming.Any())
         {
-            <div class="card mt-2">
-                <div class="card-header"><i class="bi bi-calendar-event me-1"></i>@T("Coming up")</div>
+            <div class="card mt-2 finance-widget" role="button" tabindex="0" data-detail="upcoming" aria-label="@T("Coming up"): @T("Details")">
+                <div class="card-header d-flex justify-content-between"><span><i class="bi bi-calendar-event me-1"></i>@T("Coming up")</span><i class="bi bi-chevron-right text-muted" aria-hidden="true"></i></div>
                 <ul class="list-group list-group-flush">
-                    @foreach (var item in Model.Upcoming)
+                    @foreach (var item in Model.Upcoming.Take(3))
                     {
-                        var days = item.Date.DayNumber - Model.Today.DayNumber;
                         <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
                             <div>
                                 <div>@item.Name</div>
-                                <div class="small text-muted">@Day(item.Date) · @(days == 0 ? T("Today") : string.Format(T("in {0} days"), days))</div>
+                                <div class="small text-muted">@UpcomingWhen(item)</div>
                             </div>
                             <div class="text-nowrap fw-semibold @(item.Direction == TransferDirection.In ? "text-success" : "text-danger")">@(item.Direction == TransferDirection.In ? "+" : "-")@Money(item.Amount)</div>
                         </li>
@@ -148,15 +120,15 @@
             </div>
         }
 
-        <div class="card mt-2 mb-3">
+        <div class="card mt-2 mb-3 finance-widget" role="button" tabindex="0" data-detail="recent" aria-label="@T("Latest transactions"): @T("Details")">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-list-ul me-1"></i>@T("Latest transactions")</span>
-                <button type="button" class="btn btn-sm btn-link p-0" onclick="openBudgetSettings()">@T("Budget")</button>
+                <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
             </div>
             @if (account.Recent.Any())
             {
                 <ul class="list-group list-group-flush">
-                    @foreach (var transaction in account.Recent.Take(8))
+                    @foreach (var transaction in account.Recent.Take(4))
                     {
                         <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
                             <div class="text-break small">
@@ -172,6 +144,119 @@
             {
                 <div class="card-body text-muted">@T("No transactions yet.")</div>
             }
+        </div>
+
+        @* Full detail of each widget; copied into the dialog when a widget is opened. *@
+        <template id="detail-balance" data-title="@T("Shared account")">
+            <div class="text-muted small">@account.Account.BankName @maskedNumber</div>
+            <div class="display-6 fw-semibold text-break">@(account.Balance.HasValue ? Money(account.Balance.Value) : "---")</div>
+            @if (account.LastSync?.LastRunUtc != null)
+            {
+                <div class="small @(account.LastSync.Succeeded ? "text-muted" : "text-danger")">
+                    @T("Last check"): <time class="budget-time" datetime="@Utc(account.LastSync.LastRunUtc.Value)">@account.LastSync.LastRunUtc.Value.ToString("u")</time>
+                    @if (!account.LastSync.Succeeded)
+                    {
+                        <span>(@T(account.LastSync.Error))</span>
+                    }
+                </div>
+            }
+            @if (history.Count > 1)
+            {
+                var low = history.Min(x => x.Balance);
+                var high = history.Max(x => x.Balance);
+                <div class="mt-3">
+                    <div class="text-muted small mb-1">@T("Balance this cycle")</div>
+                    <svg viewBox="-2 -4 @(chartWidth + 4) @(chartHeight + 8)" preserveAspectRatio="none" class="w-100 text-primary" style="height:96px" role="img"
+                         aria-label="@string.Format(T("Balance from {0} to {1}, lowest {2}, highest {3}"), Day(history[0].Date), Day(history[^1].Date), Money(low), Money(high))">
+                        <polyline points="0,@chartHeight @points @chartWidth,@chartHeight" fill="currentColor" fill-opacity="0.12" stroke="none" />
+                        <polyline points="@points" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round" />
+                    </svg>
+                    <div class="d-flex justify-content-between small text-muted">
+                        <span>@Day(history[0].Date)</span>
+                        <span>@T("Lowest") @Money(low) · @T("Highest") @Money(high)</span>
+                        <span>@Day(history[^1].Date)</span>
+                    </div>
+                </div>
+            }
+        </template>
+
+        <template id="detail-cycle" data-title="@T("Budget cycle") @Day(account.CycleStart) – @Day(Model.CycleEnd)">
+            <div class="small text-muted mb-2">@string.Format(T("Day {0} of {1}"), Model.DayOfCycle, Model.DaysInCycle)</div>
+            <div class="progress mb-3" role="progressbar" aria-label="@T("Budget cycle")" aria-valuenow="@cyclePercent" aria-valuemin="0" aria-valuemax="100" style="height:6px">
+                <div class="progress-bar" style="width:@cyclePercent%"></div>
+            </div>
+            <dl class="mb-0">
+                <dt class="text-muted small fw-normal"><i class="bi bi-arrow-down-left me-1"></i>@T("Money in this cycle")</dt>
+                <dd class="fs-5 fw-semibold text-success text-break">@Money(account.CycleIn)
+                    @if (account.CycleUnrecordedIn > 0)
+                    {
+                        <span class="d-block small fw-normal text-muted">@string.Format(T("incl. {0} found from the balance"), Money(account.CycleUnrecordedIn))</span>
+                    }
+                </dd>
+                <dt class="text-muted small fw-normal"><i class="bi bi-arrow-up-right me-1"></i>@T("Money out this cycle")</dt>
+                <dd class="fs-5 fw-semibold text-danger text-break">@Money(account.CycleOut)
+                    @if (account.CycleUnrecordedOut > 0)
+                    {
+                        <a href="#" class="small fw-normal text-muted d-block" data-detail-link="settings">@string.Format(T("incl. {0} found from the balance"), Money(account.CycleUnrecordedOut)) <i class="bi bi-chevron-right"></i></a>
+                    }
+                </dd>
+                <dt class="text-muted small fw-normal"><i class="bi bi-plus-slash-minus me-1"></i>@T("Net this cycle")</dt>
+                <dd class="fs-5 fw-semibold text-break @(Model.Net >= 0 ? "text-success" : "text-danger")">@Signed(Model.Net)</dd>
+            </dl>
+            @if (Model.ProjectedOut.HasValue)
+            {
+                <div class="small text-muted mt-2">@string.Format(T("At this pace the account pays out about {0} this cycle."), Money(Model.ProjectedOut.Value))</div>
+            }
+        </template>
+
+        <template id="detail-upcoming" data-title="@T("Coming up")">
+            <ul class="list-group list-group-flush">
+                @foreach (var item in Model.Upcoming)
+                {
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <div>@item.Name</div>
+                            <div class="small text-muted">@UpcomingWhen(item)</div>
+                        </div>
+                        <div class="text-nowrap fw-semibold @(item.Direction == TransferDirection.In ? "text-success" : "text-danger")">@(item.Direction == TransferDirection.In ? "+" : "-")@Money(item.Amount)</div>
+                    </li>
+                }
+            </ul>
+        </template>
+
+        <template id="detail-recent" data-title="@T("Latest transactions")">
+            @if (account.Recent.Any())
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var transaction in account.Recent.Take(8))
+                    {
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+                            <div class="text-break small">
+                                <div>@transaction.Content</div>
+                                <time class="budget-time text-muted" datetime="@Utc(transaction.OccurredAtUtc)">@transaction.OccurredAtUtc.ToString("u")</time>
+                            </div>
+                            <div class="text-nowrap @(transaction.Direction == TransferDirection.In ? "text-success" : "text-danger")">@(transaction.Direction == TransferDirection.In ? "+" : "-")@Money(transaction.Amount)</div>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <div class="text-muted">@T("No transactions yet.")</div>
+            }
+            <div class="mt-2"><button type="button" class="btn btn-sm btn-outline-primary" data-detail-link="settings"><i class="bi bi-piggy-bank me-1"></i>@T("Budget")</button></div>
+        </template>
+
+        <div class="modal fade" id="financeDetailModal" tabindex="-1" aria-labelledby="financeDetailTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="financeDetailTitle"></h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T("Close")"></button>
+                    </div>
+                    <div class="modal-body" id="financeDetailBody"></div>
+                </div>
+            </div>
         </div>
     }
 </div>

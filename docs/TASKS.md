@@ -23,6 +23,7 @@ Home Assistant chỉ đọc danh sách, và đánh dấu xong hoặc hoàn tác 
 
 ## App điện thoại
 
+- Trang web: widget **Việc cần làm của hai vợ chồng** nằm đầu màn Tổng quan, cùng các widget tài chính (bấm vào để xem chi tiết).
 - Tab **Việc nhà**, và widget **Việc cần làm của hai vợ chồng** ở Tổng quan (việc đang mở của cả hai người, bấm tiêu đề để mở tab Việc nhà).
 - App hẹn sẵn tối đa 50 lần nhắc gần nhất trong máy (iOS chỉ giữ 64), nên nhắc được cả khi mất mạng. Lịch nhắc được làm mới mỗi lần mở app: việc người kia vừa thêm chỉ được hẹn sau khi mở app.
 - Android hỏi quyền "Chuông báo và lời nhắc". Không cho phép thì vẫn nhắc nhưng có thể trễ.

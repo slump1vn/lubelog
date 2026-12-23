@@ -34,6 +34,12 @@ namespace CarCareTracker.Controllers
         {
             return PartialView("_Tasks", _taskLogic.GetList(UserId));
         }
+        /// <summary>The "Việc cần làm" widget of the overview: the open tasks of both of us.</summary>
+        [HttpGet]
+        public IActionResult Widget()
+        {
+            return PartialView("_TaskWidget", _taskLogic.GetList(UserId));
+        }
         /// <summary>The form to add (id 0) or change a task.</summary>
         [HttpGet]
         public IActionResult Form(int id)

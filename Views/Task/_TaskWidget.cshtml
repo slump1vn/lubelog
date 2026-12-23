@@ -1,0 +1,58 @@
+@using CarCareTracker.Helper
+@using CarCareTracker.Models.Api
+@using System.Globalization
+@inject IConfigHelper config
+@inject ITranslationHelper translator
+@model TaskListDto
+@{
+    var userLanguage = config.GetUserConfig(User).UserLanguage;
+    string T(string text) => translator.Translate(userLanguage, text);
+    string Iso(DateOnly? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+    string Day(DateOnly date) => date == Model.Today ? T("Today")
+        : date == Model.Today.AddDays(1) ? T("Tomorrow")
+        : date == Model.Today.AddDays(-1) ? T("Yesterday")
+        : date.ToString(date.Year == Model.Today.Year ? "ddd dd/MM" : "dd/MM/yyyy", CultureInfo.CurrentCulture);
+    const int shown = 4;
+    var urgent = Model.Open.Count(x => x.Bucket == "overdue" || x.Bucket == "today");
+}
+<div class="card" id="overviewTaskWidget">
+    <div class="card-header d-flex justify-content-between align-items-center gap-2">
+        <button type="button" class="btn btn-link text-body text-decoration-none p-0 flex-grow-1 text-start" onclick="openTasksTab()" aria-label="@T("Tasks for the two of us"): @T("Details")">
+            <i class="bi bi-check2-square me-1"></i>@T("Tasks for the two of us")
+        </button>
+        @if (Model.Open.Any())
+        {
+            <span class="small text-muted text-nowrap">@(urgent > 0 ? string.Format(T("{0} today"), urgent) + " · " : "")@string.Format(T("{0} open"), Model.Open.Count)</span>
+        }
+        <button type="button" class="btn btn-link p-0 text-muted" onclick="openTasksTab()" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-right"></i></button>
+    </div>
+    @if (!Model.Open.Any())
+    {
+        <div class="card-body text-muted">@T("No open tasks. Enjoy the free time!")</div>
+    }
+    else
+    {
+        <ul class="list-group list-group-flush">
+            @foreach (var task in Model.Open.Take(shown))
+            {
+                <li class="list-group-item d-flex align-items-start gap-3">
+                    <button type="button" class="btn btn-link p-0 fs-4 lh-1 text-secondary" aria-label="@T("Mark as done"): @task.Title" onclick="completeOverviewTask(@task.Id, '@Iso(task.DueDate)')"><i class="bi bi-circle"></i></button>
+                    <div class="flex-grow-1 text-break">
+                        <div>@if (task.Important){<i class="bi bi-exclamation-circle-fill text-danger me-1" title="@T("Important")"></i>}@task.Title</div>
+                        <div class="d-flex flex-wrap column-gap-3 small text-muted">
+                            @if (task.DueDate.HasValue)
+                            {
+                                <span class="@(task.Bucket == "overdue" ? "text-danger" : "")"><i class="bi bi-calendar-event me-1"></i>@Day(task.DueDate.Value)@(task.DueTime == null ? "" : $" {task.DueTime}")</span>
+                            }
+                            <span><i class="bi @(task.AssigneeId == HouseholdTask.Everyone ? "bi-people" : "bi-person") me-1"></i>@(task.AssigneeId == HouseholdTask.Everyone ? T("Both of us") : task.Assignee)</span>
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+        @if (Model.Open.Count > shown)
+        {
+            <div class="card-footer text-center"><button type="button" class="btn btn-sm btn-link" onclick="openTasksTab()">@string.Format(T("See all {0} tasks"), Model.Open.Count)</button></div>
+        }
+    }
+</div>
