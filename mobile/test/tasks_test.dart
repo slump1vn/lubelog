@@ -370,9 +370,13 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
       expect(notifier.scheduled.single.target.title, 'Đóng tiền điện');
-      expect(find.byKey(const Key('today-tasks')), findsOneWidget);
+      expect(find.byKey(const Key('tasks-widget')), findsOneWidget);
       expect(find.text('Đóng tiền điện'), findsOneWidget);
-      expect(find.text('Gọi bà ngoại'), findsNothing, reason: "Thỏ's task");
+      expect(
+        find.text('Gọi bà ngoại'),
+        findsOneWidget,
+        reason: "the widget shows both spouses' tasks",
+      );
     });
 
     testWidgets('finish and undo', (tester) async {
