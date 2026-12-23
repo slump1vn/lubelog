@@ -20,9 +20,11 @@ namespace CarCareTracker.Logic
         private readonly IUserHouseholdDataAccess _householdData;
         private readonly IUserRecordDataAccess _userData;
         private readonly bool _sharedHousehold;
+        private readonly string _rootName;
         public BudgetLogic(IBudgetDataAccess budgetData, IUserHouseholdDataAccess householdData, IUserRecordDataAccess userData, IConfiguration configuration)
         {
             _sharedHousehold = CarCareTracker.Helper.StaticHelper.CheckConfigBoolean(configuration, HouseholdRules.SharedHouseholdSetting);
+            _rootName = HouseholdRules.RootDisplayName(configuration[HouseholdRules.RootDisplayNameSetting]);
             _budgetData = budgetData;
             _householdData = householdData;
             _userData = userData;
@@ -106,7 +108,7 @@ namespace CarCareTracker.Logic
         {
             if (userId <= 0)
             {
-                return "admin";
+                return _rootName;
             }
             var user = _userData.GetUserRecordById(userId);
             return string.IsNullOrWhiteSpace(user?.UserName) ? userId.ToString() : user.UserName;

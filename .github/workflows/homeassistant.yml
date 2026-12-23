@@ -29,6 +29,8 @@ jobs:
           python-version: "3.13"
 
       # Runs against a real Home Assistant core, with a fake server.
-      - run: pip install -r tests/requirements.txt
+      - run: |
+          pip install pytest-homeassistant-custom-component
+          pip install -r tests/requirements.txt -c "$(python -c 'import homeassistant as h; print(h.__path__[0])')/package_constraints.txt"
 
       - run: python -m pytest

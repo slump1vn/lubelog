@@ -45,6 +45,23 @@
       "reconfigure_successful": "Đã lưu"
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ai là ai",
+        "description": "Chọn người dùng Home Assistant của từng người. Thông báo gửi tới mọi điện thoại đang đăng nhập app Home Assistant bằng người dùng đó, nên đổi điện thoại không cần sửa ở đây."
+      }
+    },
+    "abort": {
+      "not_loaded": "Tích hợp Sói & Thỏ chưa chạy."
+    }
+  },
+  "issues": {
+    "member_users": {
+      "title": "Chọn người nhận thông báo việc nhà",
+      "description": "Chưa chọn người dùng Home Assistant cho: {names}. Mở Cài đặt → Thiết bị & dịch vụ → Sói & Thỏ → Cấu hình."
+    }
+  },
   "entity": {
     "todo": {
       "all": {
@@ -85,6 +102,28 @@
         "uid": {
           "name": "UID",
           "description": "UID trong sự kiện nhắc việc."
+        }
+      }
+    },
+    "notify_member": {
+      "name": "Báo cho một người",
+      "description": "Gửi tới mọi điện thoại đang đăng nhập bằng người dùng Home Assistant của người đó.",
+      "fields": {
+        "member": {
+          "name": "Người nhận",
+          "description": "Tên như trong app. Để trống: cả nhà."
+        },
+        "title": {
+          "name": "Tiêu đề",
+          "description": "Tiêu đề thông báo."
+        },
+        "message": {
+          "name": "Nội dung",
+          "description": "Nội dung thông báo."
+        },
+        "data": {
+          "name": "Dữ liệu thêm",
+          "description": "Dữ liệu cho app Home Assistant, ví dụ nút bấm."
         }
       }
     }

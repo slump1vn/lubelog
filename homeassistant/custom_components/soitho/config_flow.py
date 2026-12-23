@@ -8,17 +8,27 @@ from typing import Any
 import voluptuous as vol
 from yarl import URL
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import CONF_TOKEN, CONF_URL
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
 )
 
 from .api import SoithoAuthError, SoithoClient, SoithoError
-from .const import DOMAIN
+from .const import CONF_MEMBER_USERS, DOMAIN
 
 TOKEN = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 USER_SCHEMA = vol.Schema(
@@ -51,6 +61,12 @@ class SoithoConfigFlow(ConfigFlow, domain=DOMAIN):
     """Ask for the address and the code, and try them."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> MemberUsersFlow:
+        """Choose who is who."""
+        return MemberUsersFlow()
 
     async def _error(self, url: str, token: str) -> str | None:
         client = SoithoClient(async_get_clientsession(self.hass), url, token)
@@ -136,4 +152,55 @@ class SoithoConfigFlow(ConfigFlow, domain=DOMAIN):
                 USER_SCHEMA, user_input or {CONF_URL: entry.data[CONF_URL]}
             ),
             errors=errors,
+        )
+
+
+class MemberUsersFlow(OptionsFlowWithReload):
+    """Choose the Home Assistant user of each member, for notifications."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """One field for each member, labelled with their name."""
+        if not hasattr(self.config_entry, "runtime_data"):
+            return self.async_abort(reason="not_loaded")
+        members = {
+            m["name"]: str(m["id"])
+            for m in self.config_entry.runtime_data.data["members"]
+        }
+        if user_input is not None:
+            return self.async_create_entry(
+                data={
+                    CONF_MEMBER_USERS: {
+                        members[name]: user
+                        for name, user in user_input.items()
+                        if name in members
+                    }
+                }
+            )
+        users = {
+            user.id: user.name or user.id
+            for user in await self.hass.auth.async_get_users()
+            if user.is_active and not user.system_generated
+        }
+        chosen = self.config_entry.options.get(CONF_MEMBER_USERS, {})
+        by_name = {name.casefold(): user for user, name in users.items()}
+        suggested = {
+            name: chosen.get(member) or by_name.get(name.casefold())
+            for name, member in members.items()
+        }
+        select = SelectSelector(
+            SelectSelectorConfig(
+                options=[
+                    SelectOptionDict(value=user, label=name)
+                    for user, name in users.items()
+                ],
+                mode=SelectSelectorMode.DROPDOWN,
+            )
+        )
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Optional(name): select for name in members}), suggested
+            ),
         )

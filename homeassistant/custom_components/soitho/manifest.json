@@ -1,6 +1,7 @@
 {
   "domain": "soitho",
   "name": "Sói & Thỏ",
+  "after_dependencies": ["mobile_app", "notify"],
   "codeowners": [],
   "config_flow": true,
   "documentation": "https://github.com/slump1vn/lubelog/blob/main/docs/HOME-ASSISTANT.md",
@@ -8,5 +9,5 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/slump1vn/lubelog/issues",
   "requirements": [],
-  "version": "1.0.0"
+  "version": "1.1.0"
 }

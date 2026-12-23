@@ -5,3 +5,20 @@ complete_task:
       example: "12:2026-12-24"
       selector:
         text:
+
+notify_member:
+  fields:
+    member:
+      selector:
+        text:
+    title:
+      selector:
+        text:
+    message:
+      required: true
+      selector:
+        text:
+          multiline: true
+    data:
+      selector:
+        object:

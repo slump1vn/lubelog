@@ -11,6 +11,12 @@ namespace CarCareTracker.Logic
         public const string SharedHouseholdSetting = "LUBELOGGER_SHARED_HOUSEHOLD";
         /// <summary>The shared household belongs to the root (admin) account, id -1, where the data already lives.</summary>
         public const int SharedHouseholdId = -1;
+        /// <summary>
+        /// Name shown to the family for the root account. Its sign-in name is only stored as a hash, so it cannot be shown.
+        /// </summary>
+        public const string RootDisplayNameSetting = "LUBELOGGER_ROOT_DISPLAY_NAME";
+
+        public static string RootDisplayName(string? setting) => string.IsNullOrWhiteSpace(setting) ? "admin" : setting.Trim();
 
         public static int Resolve(int userId, bool sharedHousehold, IEnumerable<int> headsOfHouseholdsUserBelongsTo)
         {

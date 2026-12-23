@@ -1,9 +1,8 @@
 # Sói & Thỏ – Tài chính gia đình: tích hợp Home Assistant (đọc dữ liệu, không ghi gì ngược lại).
 # Cài đặt: xem docs/HOME-ASSISTANT.md. File này dùng "packages", chép vào <config>/packages/soitho.yaml.
 #
-# Chỉ cần đổi 2 tên dịch vụ thông báo trong các automation bên dưới
-# (notify.mobile_app_iphone_soi và notify.mobile_app_iphone_tho) cho đúng tên iPhone của hai bạn
-# (Công cụ nhà phát triển → Dịch vụ → gõ "notify.mobile_app").
+# Thông báo gửi cho cả nhà, theo người dùng Home Assistant chứ không theo tên điện thoại. Cần tích hợp
+# custom_components/soitho, và chọn ai là ai ở Cài đặt → Thiết bị & dịch vụ → Sói & Thỏ → Cấu hình.
 
 rest:
   # Một lần gọi API cho tất cả cảm biến, 10 phút một lần (dữ liệu ngân hàng tự cập nhật mỗi 15 phút ở phía app).
@@ -93,14 +92,7 @@ automation:
       - variables:
           title: "🛵 Xe cần bảo dưỡng ({{ states('sensor.xe_viec_can_lam') }})"
           message: "{{ state_attr('sensor.xe_viec_can_lam', 'attentionText') }}"
-      - service: notify.mobile_app_iphone_soi
-        data:
-          title: "{{ title }}"
-          message: "{{ message }}"
-          data:
-            tag: soitho-vehicle
-            url: "/lovelace-soitho/xe"
-      - service: notify.mobile_app_iphone_tho
+      - action: soitho.notify_member
         data:
           title: "{{ title }}"
           message: "{{ message }}"
@@ -126,12 +118,7 @@ automation:
             {% for l in state_attr('sensor.tai_khoan_chung_so_du', 'limits') | default([], true) if l.percent >= 100 -%}
             {{ l.name }}: {{ l.percent }}%{{ "\n" if not loop.last }}
             {%- endfor %}
-      - service: notify.mobile_app_iphone_soi
-        data:
-          title: "💸 Vượt hạn mức chi"
-          message: "{{ over }}"
-          data: { tag: soitho-limit, url: "/lovelace-soitho/tai-chinh" }
-      - service: notify.mobile_app_iphone_tho
+      - action: soitho.notify_member
         data:
           title: "💸 Vượt hạn mức chi"
           message: "{{ over }}"
@@ -158,12 +145,7 @@ automation:
             {% for i in items -%}
             {{ 'Nhận' if i.direction == 'in' else 'Chi' }} {{ '{:,.0f}'.format(i.amount).replace(',', '.') }}đ – {{ i.name }}{{ "\n" if not loop.last }}
             {%- endfor %}
-      - service: notify.mobile_app_iphone_soi
-        data:
-          title: "📅 Ngày mai theo kế hoạch ngân sách"
-          message: "{{ text }}"
-          data: { tag: soitho-payday, url: "/lovelace-soitho/tai-chinh" }
-      - service: notify.mobile_app_iphone_tho
+      - action: soitho.notify_member
         data:
           title: "📅 Ngày mai theo kế hoạch ngân sách"
           message: "{{ text }}"
