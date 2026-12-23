@@ -1175,5 +1175,11 @@
 "Garage,_record_tabs,_fuel_units_and_reminders.": "Gara, các thẻ bản ghi, đơn vị nhiên liệu và nhắc việc.",
 "Your_profile,_the_devices_signed_in_to_your_account_and_access_keys.": "Hồ sơ của bạn, các thiết bị đang đăng nhập và khoá truy cập.",
 "API_keys": "Khoá API",
-"Server-wide_settings._Only_the_root_user_can_see_this_page.": "Cấu hình toàn máy chủ. Chỉ tài khoản gốc thấy mục này."
+"Server-wide_settings._Only_the_root_user_can_see_this_page.": "Cấu hình toàn máy chủ. Chỉ tài khoản gốc thấy mục này.",
+  "Tasks_for_the_two_of_us": "Việc cần làm của hai vợ chồng",
+  "Details": "Chi tiết",
+  "{0}_open": "{0} việc đang mở",
+  "{0}_today": "{0} hôm nay",
+  "See_all_{0}_tasks": "Xem cả {0} việc",
+  "No_open_tasks._Enjoy_the_free_time!": "Không còn việc nào. Hai bạn rảnh rồi!"
 }

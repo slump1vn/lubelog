@@ -250,12 +250,46 @@ function loadBudgetAccount() {
 function loadFinanceDashboard() {
     $.get('/Budget/Dashboard', function (data) {
         if (data) {
+            closeFinanceDetail();
             $("#overview-tab-pane").html(data);
             //short form on the phone screen: "12/11, 05:01"
             showBudgetTimes("#overview-tab-pane", { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+            if (typeof loadOverviewTasks === 'function') { loadOverviewTasks(); }
         }
     });
 }
+// The widgets on the overview open their full detail in a dialog.
+function closeFinanceDetail() {
+    var modal = document.getElementById('financeDetailModal');
+    if (modal) {
+        var instance = bootstrap.Modal.getInstance(modal);
+        if (instance) { instance.dispose(); }
+    }
+    $('.modal-backdrop').remove();
+    $('body').removeClass('modal-open').css({ overflow: '', paddingRight: '' });
+}
+function openFinanceDetail(name) {
+    var template = document.getElementById(`detail-${name}`);
+    if (!template) { return; }
+    $("#financeDetailTitle").text(template.dataset.title || '');
+    $("#financeDetailBody").empty().append(template.content.cloneNode(true));
+    showBudgetTimes("#financeDetailBody", { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('financeDetailModal')).show();
+}
+$(document).on('click', '.finance-widget', function () {
+    openFinanceDetail($(this).data('detail'));
+});
+$(document).on('keydown', '.finance-widget', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target === this) {
+        e.preventDefault();
+        openFinanceDetail($(this).data('detail'));
+    }
+});
+$(document).on('click', '#financeDetailBody [data-detail-link="settings"]', function (e) {
+    e.preventDefault();
+    closeFinanceDetail();
+    openBudgetSettings();
+});
 function openBudgetSettings() {
     $("#budget-tab").first().tab('show');
 }
