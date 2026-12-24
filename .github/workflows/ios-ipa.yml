@@ -28,6 +28,15 @@ on:
         description: "Re-sign with the certificate and profile stored in secrets"
         type: boolean
         default: false
+      runner:
+        description: "macOS machine. Intel by default: GitHub often has no free arm64 machine (macos-latest)"
+        type: choice
+        default: macos-26-intel
+        options:
+          - macos-26-intel
+          - macos-latest
+          - macos-15-intel
+          - macos-15
 
 permissions:
   contents: read
@@ -41,7 +50,7 @@ env:
 
 jobs:
   unsigned:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 45
     defaults:
       run:
@@ -77,7 +86,7 @@ jobs:
   signed:
     needs: unsigned
     if: ${{ inputs.sign }}
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 20
     env:
       P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
