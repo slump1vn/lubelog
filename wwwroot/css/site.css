@@ -1022,6 +1022,7 @@ body:has(#assistantLauncher) .lubelogger-body-container {
     }
     .settings-nav .list-group-item {
         flex: 0 0 auto;
+        width: auto;
         border-radius: var(--bs-list-group-border-radius);
     }
 }

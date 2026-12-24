@@ -16,18 +16,18 @@
 <div class="row g-3 settings-layout">
     <div class="col-12 col-md-4 col-lg-3 col-xl-2">
         <nav class="list-group settings-nav" aria-label="@translator.Translate(userLanguage, "Settings")">
-            <button type="button" class="list-group-item list-group-item-action d-flex align-items-center settings-nav-item" data-page-nav="general" onclick="loadSettingsPage('general')"><i class="bi bi-sliders me-2"></i><span class="text-truncate">@translator.Translate(userLanguage, "General")</span></button>
-            <button type="button" class="list-group-item list-group-item-action d-flex align-items-center settings-nav-item" data-page-nav="finance" onclick="loadSettingsPage('finance')"><i class="bi bi-wallet2 me-2"></i><span class="text-truncate">@translator.Translate(userLanguage, "Family Finance")</span></button>
-            <button type="button" class="list-group-item list-group-item-action d-flex align-items-center settings-nav-item" data-page-nav="vehicles" onclick="loadSettingsPage('vehicles')"><i class="bi bi-car-front me-2"></i><span class="text-truncate">@translator.Translate(userLanguage, "Vehicle Maintenance")</span></button>
+            <button type="button" class="list-group-item list-group-item-action d-flex align-items-center settings-nav-item" data-page-nav="general" onclick="loadSettingsPage('general')"><i class="bi bi-sliders me-2"></i><span>@translator.Translate(userLanguage, "General")</span></button>
+            <button type="button" class="list-group-item list-group-item-action d-flex align-items-center settings-nav-item" data-page-nav="finance" onclick="loadSettingsPage('finance')"><i class="bi bi-wallet2 me-2"></i><span>@translator.Translate(userLanguage, "Family Finance")</span></button>
+            <button type="button" class="list-group-item list-group-item-action d-flex align-items-center settings-nav-item" data-page-nav="vehicles" onclick="loadSettingsPage('vehicles')"><i class="bi bi-car-front me-2"></i><span>@translator.Translate(userLanguage, "Vehicle Maintenance")</span></button>
             @if (User.IsInRole("CookieAuth") || User.IsInRole("APIAuth"))
             {
-                <button type="button" class="list-group-item list-group-item-action d-flex align-items-center settings-nav-item" data-page-nav="account" onclick="loadSettingsPage('account')"><i class="bi bi-person-circle me-2"></i><span class="text-truncate">@translator.Translate(userLanguage, "Account and devices")</span></button>
+                <button type="button" class="list-group-item list-group-item-action d-flex align-items-center settings-nav-item" data-page-nav="account" onclick="loadSettingsPage('account')"><i class="bi bi-person-circle me-2"></i><span>@translator.Translate(userLanguage, "Account and devices")</span></button>
             }
             @if (User.IsInRole(nameof(UserData.IsRootUser)))
             {
-                <button type="button" class="list-group-item list-group-item-action d-flex align-items-center settings-nav-item" data-page-nav="admin" onclick="loadSettingsPage('admin')"><i class="bi bi-shield-lock me-2"></i><span class="text-truncate">@translator.Translate(userLanguage, "Admin")</span></button>
+                <button type="button" class="list-group-item list-group-item-action d-flex align-items-center settings-nav-item" data-page-nav="admin" onclick="loadSettingsPage('admin')"><i class="bi bi-shield-lock me-2"></i><span>@translator.Translate(userLanguage, "Admin")</span></button>
             }
-            <button type="button" class="list-group-item list-group-item-action d-flex align-items-center settings-nav-item" data-page-nav="about" onclick="loadSettingsPage('about')"><i class="bi bi-info-circle me-2"></i><span class="text-truncate">@translator.Translate(userLanguage, "About")</span></button>
+            <button type="button" class="list-group-item list-group-item-action d-flex align-items-center settings-nav-item" data-page-nav="about" onclick="loadSettingsPage('about')"><i class="bi bi-info-circle me-2"></i><span>@translator.Translate(userLanguage, "About")</span></button>
         </nav>
     </div>
     <div class="col-12 col-md-8 col-lg-9 col-xl-10 settings-content">
