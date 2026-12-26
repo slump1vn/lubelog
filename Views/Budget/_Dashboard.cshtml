@@ -139,6 +139,31 @@
             </div>
         }
 
+        @if (Model.Forecast != null)
+        {
+            var forecast = Model.Forecast;
+            <div class="card mt-2 finance-widget" role="button" tabindex="0" data-detail="forecast" aria-label="@T("Until the next payday"): @T("Details")">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="small text-muted"><i class="bi bi-hourglass-split me-1"></i>@T("Until the next payday") (@Day(forecast.Payday), @string.Format(T("in {0} days"), forecast.DaysUntil))</span>
+                        <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
+                    </div>
+                    @if (forecast.Level == "short")
+                    {
+                        <div class="fs-5 fw-semibold text-danger">@T("The fixed payments do not fit in the balance")</div>
+                    }
+                    else
+                    {
+                        <div class="fs-4 fw-semibold text-break">@Money(forecast.SafePerDay) <span class="fs-6 fw-normal text-muted">@T("a day")</span></div>
+                        @if (forecast.Level == "tight")
+                        {
+                            <div class="small text-warning-emphasis">@T("At the current pace the money runs out before the payday.")</div>
+                        }
+                    }
+                </div>
+            </div>
+        }
+
         @if (Model.Limits.Any())
         {
             <div class="card mt-2 finance-widget" role="button" tabindex="0" data-detail="limits" aria-label="@T("Spending limits"): @T("Details")">
@@ -261,6 +286,31 @@
             @if (Model.ProjectedOut.HasValue)
             {
                 <div class="small text-muted mt-2">@string.Format(T("At this pace the account pays out about {0} this cycle."), Money(Model.ProjectedOut.Value))</div>
+            }
+        </template>
+
+        <template id="detail-forecast" data-title="@T("Until the next payday")">
+            @if (Model.Forecast != null)
+            {
+                var f = Model.Forecast;
+                <dl class="mb-2">
+                    <dt class="text-muted small fw-normal">@T("Balance")</dt>
+                    <dd class="fw-semibold text-break">@Money(f.Balance)</dd>
+                    @foreach (var item in f.FixedItems)
+                    {
+                        <dt class="text-muted small fw-normal">@item.Name (@Day(item.Date))</dt>
+                        <dd class="fw-semibold text-danger text-break">-@Money(item.Amount)</dd>
+                    }
+                    <dt class="text-muted small fw-normal">@T("Left to spend")</dt>
+                    <dd class="fs-5 fw-semibold text-break @(f.Available >= 0 ? "" : "text-danger")">@Signed(f.Available)</dd>
+                </dl>
+                <div>@string.Format(T("{0} days until {1} ({2})"), f.DaysUntil, f.PaydayName, Day(f.Payday))</div>
+                <div class="fw-semibold">@string.Format(T("Safe to spend: {0} a day"), Money(f.SafePerDay))</div>
+                @if (f.PacePerDay.HasValue)
+                {
+                    <div class="small text-muted mt-2">@string.Format(T("So far this cycle the account pays out about {0} a day, which would leave {1} on the payday."), Money(f.PacePerDay.Value), Signed(f.BalanceAtPace ?? 0))</div>
+                }
+                <div class="small text-muted mt-1">@T("Rough estimate: it counts only the debt payments in the budget, not bills that are not planned.")</div>
             }
         </template>
 

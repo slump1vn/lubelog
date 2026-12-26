@@ -1199,5 +1199,14 @@
   "Save_notes": "Lưu ghi chú",
   "Last_notes": "Ghi chú gần nhất",
   "Write_a_note_first": "Hãy ghi một ít nội dung trước",
-  "Notes_saved": "Đã lưu ghi chú"
+  "Notes_saved": "Đã lưu ghi chú",
+  "Until_the_next_payday": "Đến kỳ lương tới",
+  "a_day": "mỗi ngày",
+  "The_fixed_payments_do_not_fit_in_the_balance": "Số dư không đủ cho các khoản phải trả",
+  "At_the_current_pace_the_money_runs_out_before_the_payday.": "Với tốc độ chi hiện tại, tiền sẽ hết trước ngày lương.",
+  "Left_to_spend": "Còn được chi",
+  "{0}_days_until_{1}_({2})": "Còn {0} ngày đến {1} ({2})",
+  "Safe_to_spend:_{0}_a_day": "Chi an toàn: {0} mỗi ngày",
+  "So_far_this_cycle_the_account_pays_out_about_{0}_a_day,_which_would_leave_{1}_on_the_payday.": "Từ đầu kỳ, tài khoản chi khoảng {0} mỗi ngày, nếu giữ nhịp này thì ngày lương còn {1}.",
+  "Rough_estimate:_it_counts_only_the_debt_payments_in_the_budget,_not_bills_that_are_not_planned.": "Chỉ là ước tính: mới tính các khoản nợ trong ngân sách, chưa tính hóa đơn chưa lên kế hoạch."
 }

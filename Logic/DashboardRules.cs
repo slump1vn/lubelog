@@ -94,6 +94,45 @@ namespace CarCareTracker.Logic
             }
             return (long)Math.Round((double)outSoFar / dayOfCycle * daysInCycle, MidpointRounding.AwayFromZero);
         }
+        /// <summary>
+        /// What is left to spend until the next payday. pacePerDay is the average daily spending so far
+        /// this cycle (null when it says little yet). Null when the balance is unknown, there is no payday,
+        /// or the payday is today.
+        /// </summary>
+        public static CashForecast? GetCashForecast(BudgetProfile? profile, long? balance, DateOnly today, long? pacePerDay)
+        {
+            if (profile == null || !balance.HasValue)
+            {
+                return null;
+            }
+            var payday = profile.Incomes.Where(x => x.Amount > 0)
+                .Select(x => (Income: x, Date: NextOccurrence(today, x.PayDay)))
+                .Where(x => x.Date > today)
+                .OrderBy(x => x.Date).FirstOrDefault();
+            if (payday.Income == null)
+            {
+                return null;
+            }
+            int days = payday.Date.DayNumber - today.DayNumber;
+            var fixedItems = GetUpcoming(profile, today, payday.Date.AddDays(-1)).Where(x => x.Direction == TransferDirection.Out).ToList();
+            long fixedOut = fixedItems.Sum(x => x.Amount);
+            long available = balance.Value - fixedOut;
+            long? atPace = pacePerDay.HasValue ? available - pacePerDay.Value * days : null;
+            return new CashForecast
+            {
+                Payday = payday.Date,
+                PaydayName = payday.Income.Name,
+                DaysUntil = days,
+                Balance = balance.Value,
+                FixedOut = fixedOut,
+                FixedItems = fixedItems,
+                Available = available,
+                SafePerDay = Math.Max(available, 0) / days,
+                PacePerDay = pacePerDay,
+                BalanceAtPace = atPace,
+                Level = available < 0 ? "short" : atPace.HasValue && atPace.Value < 0 ? "tight" : "ok"
+            };
+        }
         public const int WarningPercent = 80;
         /// <summary>
         /// Spending this cycle against each category's monthly limit (only categories with a limit),

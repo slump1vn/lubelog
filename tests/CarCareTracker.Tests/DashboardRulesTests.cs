@@ -113,5 +113,50 @@ namespace CarCareTracker.Tests
             Assert.All(limits, x => Assert.Equal(0, x.PerDayLeft));
             Assert.Empty(DashboardRules.GetLimits(null, new List<(string, long)>(), 5));
         }
+
+        private static BudgetProfile Paydays() => new BudgetProfile
+        {
+            Incomes = new List<IncomeSource>
+            {
+                new IncomeSource { Name = "Lương đợt 1", Amount = 9_000_000, PayDay = 5 },
+                new IncomeSource { Name = "Lương đợt 2", Amount = 16_000_000, PayDay = 20 }
+            },
+            Debts = new List<Debt> { new Debt { Name = "Trả nợ", MonthlyPayment = 8_000_000, DueDay = 21 }, new Debt { Name = "Thẻ", MonthlyPayment = 1_000_000, DueDay = 12 } }
+        };
+
+        [Fact]
+        public void ForecastRunsToTheNextPaydayAndKeepsDebtsDueBeforeIt()
+        {
+            //Nov 10: payday on the 20th, the card is due on the 12th, the 8M debt on the 21st (after payday).
+            var forecast = DashboardRules.GetCashForecast(Paydays(), 5_000_000, new DateOnly(2026, 11, 10), null)!;
+            Assert.Equal(new DateOnly(2026, 11, 20), forecast.Payday);
+            Assert.Equal("Lương đợt 2", forecast.PaydayName);
+            Assert.Equal(10, forecast.DaysUntil);
+            Assert.Equal(1_000_000, forecast.FixedOut);
+            Assert.Equal(4_000_000, forecast.Available);
+            Assert.Equal(400_000, forecast.SafePerDay);
+            Assert.Null(forecast.BalanceAtPace);
+            Assert.Equal("ok", forecast.Level);
+        }
+
+        [Fact]
+        public void ForecastIsTightWhenThePaceWouldRunOutAndShortWhenFixedPaymentsDoNotFit()
+        {
+            var tight = DashboardRules.GetCashForecast(Paydays(), 5_000_000, new DateOnly(2026, 11, 10), 500_000)!;
+            Assert.Equal(-1_000_000, tight.BalanceAtPace);
+            Assert.Equal("tight", tight.Level);
+            var shortOfMoney = DashboardRules.GetCashForecast(Paydays(), 500_000, new DateOnly(2026, 11, 10), 100_000)!;
+            Assert.Equal("short", shortOfMoney.Level);
+            Assert.Equal(0, shortOfMoney.SafePerDay);
+        }
+
+        [Fact]
+        public void ForecastNeedsABalanceAndAPaydayAfterToday()
+        {
+            Assert.Null(DashboardRules.GetCashForecast(Paydays(), null, new DateOnly(2026, 11, 10), null));
+            Assert.Null(DashboardRules.GetCashForecast(null, 1, new DateOnly(2026, 11, 10), null));
+            //on a payday the next one counts, not the one arriving today.
+            Assert.Equal(new DateOnly(2026, 12, 5), DashboardRules.GetCashForecast(Paydays(), 1_000_000, new DateOnly(2026, 11, 20), null)!.Payday);
+        }
     }
 }

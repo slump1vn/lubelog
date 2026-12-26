@@ -294,6 +294,7 @@ namespace CarCareTracker.Logic
                 Account = account,
                 Limits = DashboardRules.GetLimits(profile, cycleSpending.ByCategory, Math.Max(cycleEnd.DayNumber - today.DayNumber + 1, 0)),
                 UncategorizedOut = cycleSpending.Uncategorized,
+                Forecast = DashboardRules.GetCashForecast(profile, account.Balance, today, dayOfCycle >= 3 ? account.CycleOut / dayOfCycle : null),
                 HasProfile = profile != null,
                 Today = today,
                 CycleEnd = cycleEnd,

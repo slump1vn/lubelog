@@ -165,6 +165,30 @@ namespace CarCareTracker.Models
         public List<CategoryLimitStatus> Limits { get; set; } = new List<CategoryLimitStatus>();
         /// <summary>Money out this cycle that has no category yet, so it is not counted against any limit.</summary>
         public long UncategorizedOut { get; set; }
+        /// <summary>Money until the next payday; null when the balance, a payday or the budget is missing.</summary>
+        public CashForecast? Forecast { get; set; }
+    }
+    /// <summary>What the joint account can spend until the next payday, after the fixed payments due before it.</summary>
+    public class CashForecast
+    {
+        public DateOnly Payday { get; set; }
+        public string PaydayName { get; set; } = string.Empty;
+        /// <summary>Whole days from today until the payday; today counts, the payday itself does not.</summary>
+        public int DaysUntil { get; set; }
+        public long Balance { get; set; }
+        /// <summary>Debt payments that fall due before the payday.</summary>
+        public long FixedOut { get; set; }
+        public List<UpcomingMoney> FixedItems { get; set; } = new List<UpcomingMoney>();
+        /// <summary>Balance minus fixed payments; negative means the money will not last.</summary>
+        public long Available { get; set; }
+        /// <summary>What can be spent each day until the payday; 0 when nothing is left.</summary>
+        public long SafePerDay { get; set; }
+        /// <summary>Average spending per day so far this cycle; null in the first days.</summary>
+        public long? PacePerDay { get; set; }
+        /// <summary>Balance on the payday if spending keeps this pace; null without a pace.</summary>
+        public long? BalanceAtPace { get; set; }
+        /// <summary>"ok", "tight" (the pace would run out) or "short" (fixed payments alone do not fit).</summary>
+        public string Level { get; set; } = "ok";
     }
     /// <summary>Where a category stands against its monthly limit in the current budget cycle.</summary>
     public class CategoryLimitStatus
