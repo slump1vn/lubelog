@@ -43,6 +43,7 @@ namespace CarCareTracker.Tests
         [InlineData(typeof(HaTaskDto), "HaTask")]
         [InlineData(typeof(HaTaskReminderDto), "HaTaskReminder")]
         [InlineData(typeof(TaskMemberDto), "TaskMember")]
+        [InlineData(typeof(HaSpendRequestDto), "HaSpendRequest")]
         public void EveryHomeAssistantFieldIsDocumented(Type dto, string schemaName)
         {
             var documented = HaSchemas().GetProperty(schemaName).GetProperty("properties").EnumerateObject().Select(x => x.Name).ToHashSet();
@@ -58,6 +59,16 @@ namespace CarCareTracker.Tests
         [InlineData(typeof(UpcomingDto), "Upcoming")]
         [InlineData(typeof(TransactionDto), "Transaction")]
         [InlineData(typeof(DashboardDto), "Dashboard")]
+        [InlineData(typeof(CategoryLimitDto), "CategoryLimit")]
+        [InlineData(typeof(ForecastDto), "Forecast")]
+        [InlineData(typeof(MoneyMeetingDto), "MoneyMeeting")]
+        [InlineData(typeof(MoneyMeetingNoteDto), "MoneyMeetingNote")]
+        [InlineData(typeof(MoneyMeetingNoteInputDto), "MoneyMeetingNoteInput")]
+        [InlineData(typeof(SpendFundDto), "SpendFund")]
+        [InlineData(typeof(SpendRequestDto), "SpendRequest")]
+        [InlineData(typeof(SpendRequestListDto), "SpendRequestList")]
+        [InlineData(typeof(SpendRequestInputDto), "SpendRequestInput")]
+        [InlineData(typeof(SpendAnswerDto), "SpendAnswer")]
         [InlineData(typeof(TransactionPageDto), "TransactionPage")]
         [InlineData(typeof(BudgetDto), "Budget")]
         [InlineData(typeof(BudgetIncomeDto), "BudgetIncome")]

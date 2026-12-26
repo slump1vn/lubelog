@@ -49,6 +49,38 @@ final dashboardJson = <String, Object?>{
     },
   ],
   'recent': [tx(3), tx(2, dir: 'in', amount: 16000000)],
+  'limits': [
+    {
+      'name': 'Chi tiêu chung: Ăn uống',
+      'limit': 5500000,
+      'spent': 6000000,
+      'percent': 109,
+      'perDayLeft': 0,
+      'level': 'over',
+    },
+    {
+      'name': 'Chi tiêu chung: Xăng xe',
+      'limit': 1000000,
+      'spent': 300000,
+      'percent': 30,
+      'perDayLeft': 50000,
+      'level': 'ok',
+    },
+  ],
+  'uncategorizedOut': 0,
+  'forecast': {
+    'payday': '2026-12-05',
+    'paydayName': 'Lương đợt 1',
+    'daysUntil': 14,
+    'balance': 12345000,
+    'fixedOut': 0,
+    'available': 12345000,
+    'safePerDay': 881785,
+    'pacePerDay': 576000,
+    'balanceAtPace': 4281000,
+    'level': 'ok',
+  },
+  'spendRequestsWaiting': 1,
 };
 
 final budgetJson = <String, Object?>{
