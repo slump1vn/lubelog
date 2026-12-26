@@ -76,5 +76,42 @@ namespace CarCareTracker.Tests
             Assert.Equal("50,40", DashboardRules.SparklinePoints(new List<BalancePoint> { new() { Balance = 5 } }, 100, 80));
             Assert.Equal(string.Empty, DashboardRules.SparklinePoints(new List<BalancePoint>(), 100, 80));
         }
+
+        private static BudgetProfile ProfileWithLimits() => new BudgetProfile
+        {
+            Funds = new List<Fund>
+            {
+                new Fund { Name = "Ăn uống", Categories = new List<BudgetCategory>
+                {
+                    new BudgetCategory { Name = "Đi chợ", MonthlyLimit = 4_000_000 },
+                    new BudgetCategory { Name = "Ăn ngoài", MonthlyLimit = 1_000_000 },
+                    new BudgetCategory { Name = "Không hạn mức", MonthlyLimit = 0 }
+                } }
+            }
+        };
+
+        [Fact]
+        public void LimitsShowLevelPercentAndWhatIsLeftPerDay()
+        {
+            var spending = new List<(string, long)> { ("Ăn uống: Đi chợ", 3_400_000), ("Ăn uống: Ăn ngoài", 1_200_000), ("Xăng xe", 500_000) };
+            var limits = DashboardRules.GetLimits(ProfileWithLimits(), spending, 10);
+            Assert.Equal(2, limits.Count);
+            Assert.Equal("Ăn uống: Ăn ngoài", limits[0].Name);
+            Assert.Equal(120, limits[0].Percent);
+            Assert.Equal("over", limits[0].Level);
+            Assert.Equal(0, limits[0].PerDayLeft);
+            Assert.Equal(85, limits[1].Percent);
+            Assert.Equal("warning", limits[1].Level);
+            Assert.Equal(60_000, limits[1].PerDayLeft);
+        }
+
+        [Fact]
+        public void LimitWithoutSpendingIsOkAndNoProfileGivesNothing()
+        {
+            var limits = DashboardRules.GetLimits(ProfileWithLimits(), new List<(string, long)>(), 0);
+            Assert.All(limits, x => Assert.Equal("ok", x.Level));
+            Assert.All(limits, x => Assert.Equal(0, x.PerDayLeft));
+            Assert.Empty(DashboardRules.GetLimits(null, new List<(string, long)>(), 5));
+        }
     }
 }

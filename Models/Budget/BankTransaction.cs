@@ -161,5 +161,23 @@ namespace CarCareTracker.Models
         public long? ProjectedOut { get; set; }
         public List<BalancePoint> BalanceHistory { get; set; } = new List<BalancePoint>();
         public List<UpcomingMoney> Upcoming { get; set; } = new List<UpcomingMoney>();
+        /// <summary>Categories with a monthly limit and what was spent this cycle, fullest first.</summary>
+        public List<CategoryLimitStatus> Limits { get; set; } = new List<CategoryLimitStatus>();
+        /// <summary>Money out this cycle that has no category yet, so it is not counted against any limit.</summary>
+        public long UncategorizedOut { get; set; }
+    }
+    /// <summary>Where a category stands against its monthly limit in the current budget cycle.</summary>
+    public class CategoryLimitStatus
+    {
+        /// <summary>"Fund: Category".</summary>
+        public string Name { get; set; } = string.Empty;
+        public long Limit { get; set; }
+        public long Spent { get; set; }
+        /// <summary>Whole percent of the limit used; can be above 100.</summary>
+        public int Percent { get; set; }
+        /// <summary>What is left per remaining day of the cycle, today included; 0 when the limit is used up.</summary>
+        public long PerDayLeft { get; set; }
+        /// <summary>"ok" below 80%, "warning" from 80%, "over" from 100%.</summary>
+        public string Level { get; set; } = "ok";
     }
 }

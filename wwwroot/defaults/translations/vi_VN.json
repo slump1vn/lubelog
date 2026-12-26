@@ -1181,5 +1181,11 @@
   "{0}_open": "{0} việc đang mở",
   "{0}_today": "{0} hôm nay",
   "See_all_{0}_tasks": "Xem cả {0} việc",
-  "No_open_tasks._Enjoy_the_free_time!": "Không còn việc nào. Hai bạn rảnh rồi!"
+  "No_open_tasks._Enjoy_the_free_time!": "Không còn việc nào. Hai bạn rảnh rồi!",
+  "Spending_limits": "Hạn mức chi tiêu",
+  "{0}_over_the_limit": "{0} vượt hạn mức",
+  "{0}_close_to_the_limit": "{0} sắp hết hạn mức",
+  "Over_by_{0}": "Vượt {0}",
+  "{0}_left,_about_{1}_a_day": "Còn {0}, khoảng {1} mỗi ngày",
+  "{0}_spent_this_cycle_has_no_category_yet,_so_it_is_not_counted_above.": "{0} đã chi trong kỳ này chưa có hạng mục nên chưa tính vào các hạn mức trên."
 }

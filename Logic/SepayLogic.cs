@@ -288,9 +288,12 @@ namespace CarCareTracker.Logic
             int dayOfCycle = today.DayNumber - account.CycleStart.DayNumber + 1;
             int daysInCycle = cycleEnd.DayNumber - account.CycleStart.DayNumber + 1;
             var fromUtc = DateTime.SpecifyKind(account.CycleStart.ToDateTime(TimeOnly.MinValue) - SepayRules.VietnamOffset, DateTimeKind.Utc);
+            var cycleSpending = AssistantRules.Totals(AssistantRules.InRange(ReconciliationRules.WithGaps(_transactionData.GetSince(householdId, HistoryStartUtc)), account.CycleStart, cycleEnd));
             return new FinanceDashboardViewModel
             {
                 Account = account,
+                Limits = DashboardRules.GetLimits(profile, cycleSpending.ByCategory, Math.Max(cycleEnd.DayNumber - today.DayNumber + 1, 0)),
+                UncategorizedOut = cycleSpending.Uncategorized,
                 HasProfile = profile != null,
                 Today = today,
                 CycleEnd = cycleEnd,

@@ -20,6 +20,25 @@
     const double chartWidth = 300, chartHeight = 80;
     var history = Model.BalanceHistory;
     var points = DashboardRules.SparklinePoints(history, chartWidth, chartHeight);
+    Func<CategoryLimitStatus, object> LimitRow = @<li class="list-group-item">
+        <div class="d-flex justify-content-between gap-2">
+            <span class="text-break">@item.Name</span>
+            <span class="text-nowrap small @(item.Level == "over" ? "text-danger fw-semibold" : "text-muted")">@Money(item.Spent) / @Money(item.Limit)</span>
+        </div>
+        <div class="progress mt-1" role="progressbar" aria-label="@item.Name" aria-valuenow="@Math.Min(item.Percent, 100)" aria-valuemin="0" aria-valuemax="100" style="height:6px">
+            <div class="progress-bar @(item.Level == "over" ? "bg-danger" : item.Level == "warning" ? "bg-warning" : "")" style="width:@Math.Min(item.Percent, 100)%"></div>
+        </div>
+        <div class="small text-muted mt-1">
+            @if (item.Level == "over")
+            {
+                <span class="text-danger">@string.Format(T("Over by {0}"), Money(item.Spent - item.Limit))</span>
+            }
+            else
+            {
+                <span>@string.Format(T("{0} left, about {1} a day"), Money(item.Limit - item.Spent), Money(item.PerDayLeft))</span>
+            }
+        </div>
+    </li>;
     string UpcomingWhen(UpcomingMoney item)
     {
         int days = item.Date.DayNumber - Model.Today.DayNumber;
@@ -120,6 +139,32 @@
             </div>
         }
 
+        @if (Model.Limits.Any())
+        {
+            <div class="card mt-2 finance-widget" role="button" tabindex="0" data-detail="limits" aria-label="@T("Spending limits"): @T("Details")">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-speedometer2 me-1"></i>@T("Spending limits")</span>
+                    <span>
+                        @if (Model.Limits.Any(x => x.Level == "over"))
+                        {
+                            <span class="badge text-bg-danger">@string.Format(T("{0} over the limit"), Model.Limits.Count(x => x.Level == "over"))</span>
+                        }
+                        else if (Model.Limits.Any(x => x.Level == "warning"))
+                        {
+                            <span class="badge text-bg-warning">@string.Format(T("{0} close to the limit"), Model.Limits.Count(x => x.Level == "warning"))</span>
+                        }
+                        <i class="bi bi-chevron-right text-muted ms-1" aria-hidden="true"></i>
+                    </span>
+                </div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var item in Model.Limits.Take(3))
+                    {
+                        @LimitRow(item)
+                    }
+                </ul>
+            </div>
+        }
+
         <div class="card mt-2 mb-3 finance-widget" role="button" tabindex="0" data-detail="recent" aria-label="@T("Latest transactions"): @T("Details")">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-list-ul me-1"></i>@T("Latest transactions")</span>
@@ -206,6 +251,19 @@
             @if (Model.ProjectedOut.HasValue)
             {
                 <div class="small text-muted mt-2">@string.Format(T("At this pace the account pays out about {0} this cycle."), Money(Model.ProjectedOut.Value))</div>
+            }
+        </template>
+
+        <template id="detail-limits" data-title="@T("Spending limits")">
+            <ul class="list-group list-group-flush">
+                @foreach (var item in Model.Limits)
+                {
+                    @LimitRow(item)
+                }
+            </ul>
+            @if (Model.UncategorizedOut > 0)
+            {
+                <div class="small text-muted mt-2">@string.Format(T("{0} spent this cycle has no category yet, so it is not counted above."), Money(Model.UncategorizedOut))</div>
             }
         </template>
 

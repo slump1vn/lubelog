@@ -94,6 +94,40 @@ namespace CarCareTracker.Logic
             }
             return (long)Math.Round((double)outSoFar / dayOfCycle * daysInCycle, MidpointRounding.AwayFromZero);
         }
+        public const int WarningPercent = 80;
+        /// <summary>
+        /// Spending this cycle against each category's monthly limit (only categories with a limit),
+        /// fullest first. daysLeft counts today, so the per-day figure is what can still be spent each day.
+        /// </summary>
+        public static List<CategoryLimitStatus> GetLimits(BudgetProfile? profile, IEnumerable<(string Category, long Amount)> spending, int daysLeft)
+        {
+            var spent = new Dictionary<string, long>();
+            foreach (var (category, amount) in spending)
+            {
+                spent[category] = spent.GetValueOrDefault(category) + amount;
+            }
+            var result = new List<CategoryLimitStatus>();
+            foreach (var fund in profile?.Funds ?? new List<Fund>())
+            {
+                foreach (var category in fund.Categories.Where(x => x.MonthlyLimit > 0))
+                {
+                    var name = $"{fund.Name}: {category.Name}";
+                    long used = spent.GetValueOrDefault(name);
+                    int percent = (int)Math.Min(used * 100 / category.MonthlyLimit, 9999);
+                    long left = Math.Max(category.MonthlyLimit - used, 0);
+                    result.Add(new CategoryLimitStatus
+                    {
+                        Name = name,
+                        Limit = category.MonthlyLimit,
+                        Spent = used,
+                        Percent = percent,
+                        PerDayLeft = daysLeft > 0 ? left / daysLeft : 0,
+                        Level = percent >= 100 ? "over" : percent >= WarningPercent ? "warning" : "ok"
+                    });
+                }
+            }
+            return result.OrderByDescending(x => x.Percent).ThenBy(x => x.Name, StringComparer.Ordinal).ToList();
+        }
         /// <summary>
         /// SVG polyline points ("x,y x,y ...") for a balance line in a box of the given size, with the
         /// lowest balance at the bottom and the highest at the top. A flat line sits in the middle.
