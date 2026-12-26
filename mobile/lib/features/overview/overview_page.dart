@@ -6,6 +6,7 @@ import '../../api/generated/soitho_api.dart';
 import '../../data/finance_providers.dart';
 import '../../shared/widgets.dart';
 import '../home/sync_button.dart';
+import 'overview_habits.dart';
 import 'overview_widgets.dart';
 
 class OverviewPage extends ConsumerWidget {
@@ -65,7 +66,10 @@ class _Dashboard extends StatelessWidget {
         BalanceWidget(d.account),
         const TasksWidget(),
         CycleWidget(d.cycle),
+        ForecastWidget(d.forecast),
         UpcomingWidget(d.upcoming),
+        LimitsWidget(d.limits ?? const []),
+        HabitsWidget(waiting: d.spendRequestsWaiting ?? 0),
         RecentWidget(d.recent),
       ],
     );

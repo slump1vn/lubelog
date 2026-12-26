@@ -2,7 +2,9 @@
 
 import 'account.dart';
 import 'balance_point.dart';
+import 'category_limit.dart';
 import 'cycle.dart';
+import 'forecast.dart';
 import 'transaction.dart';
 import 'upcoming.dart';
 
@@ -14,6 +16,10 @@ class Dashboard {
     required this.balanceHistory,
     required this.upcoming,
     required this.recent,
+    this.limits,
+    this.uncategorizedOut,
+    this.forecast,
+    this.spendRequestsWaiting,
     this.additionalProperties = const {},
   });
 
@@ -30,6 +36,24 @@ class Dashboard {
     recent: (json["recent"] as List<Object?>)
         .map((item) => Transaction.fromJson(item as Map<String, Object?>))
         .toList(),
+    limits: json.containsKey("limits")
+        ? (json["limits"] as List<Object?>)
+              .map(
+                (item) => CategoryLimit.fromJson(item as Map<String, Object?>),
+              )
+              .toList()
+        : null,
+    uncategorizedOut: json.containsKey("uncategorizedOut")
+        ? json["uncategorizedOut"] as int
+        : null,
+    forecast: json.containsKey("forecast")
+        ? json["forecast"] == null
+              ? null
+              : Forecast.fromJson(json["forecast"] as Map<String, Object?>)
+        : null,
+    spendRequestsWaiting: json.containsKey("spendRequestsWaiting")
+        ? json["spendRequestsWaiting"] as int
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -48,6 +72,14 @@ class Dashboard {
 
   final List<Transaction> recent;
 
+  final List<CategoryLimit>? limits;
+
+  final int? uncategorizedOut;
+
+  final Forecast? forecast;
+
+  final int? spendRequestsWaiting;
+
   static const _knownKeys = <String>{
     "today",
     "account",
@@ -55,6 +87,10 @@ class Dashboard {
     "balanceHistory",
     "upcoming",
     "recent",
+    "limits",
+    "uncategorizedOut",
+    "forecast",
+    "spendRequestsWaiting",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -68,5 +104,12 @@ class Dashboard {
     "balanceHistory": this.balanceHistory.map((item) => item.toJson()).toList(),
     "upcoming": this.upcoming.map((item) => item.toJson()).toList(),
     "recent": this.recent.map((item) => item.toJson()).toList(),
+    if (this.limits != null)
+      "limits": this.limits?.map((item) => item.toJson()).toList(),
+    if (this.uncategorizedOut != null)
+      "uncategorizedOut": this.uncategorizedOut,
+    if (this.forecast != null) "forecast": this.forecast?.toJson(),
+    if (this.spendRequestsWaiting != null)
+      "spendRequestsWaiting": this.spendRequestsWaiting,
   };
 }

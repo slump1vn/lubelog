@@ -110,6 +110,8 @@ void main() {
   late List<Map<String, Object?>> manuals;
   late Map<String, Object?> budget;
   late String etag;
+  late List<Map<String, Object?>> spendRequests;
+  late List<String> meetingNotes;
 
   setUp(() {
     store = MemoryTokenStore()..token = 'r0';
@@ -117,6 +119,22 @@ void main() {
     manuals = [];
     budget = jsonDecode(jsonEncode(budgetJson)) as Map<String, Object?>;
     etag = '"v1"';
+    spendRequests = [
+      {
+        'id': 'r1',
+        'requesterUserId': 2,
+        'requesterName': 'Thỏ',
+        'amount': 2500000,
+        'purpose': 'Sửa máy giặt',
+        'fundKey': 'shared',
+        'fundName': 'Chi tiêu chung',
+        'createdAtUtc': '2026-11-20T03:00:00Z',
+        'status': 'pending',
+        'answeredByName': '',
+        'canAnswer': true,
+      },
+    ];
+    meetingNotes = [];
     server = FakeServer((req, body) {
       final path = req.uri.path;
       switch ((req.method, path)) {
@@ -357,6 +375,95 @@ void main() {
               },
             },
           );
+        case ('GET', '/api/v1/finance/spend-requests'):
+          return (
+            status: 200,
+            body: {
+              'approvalThreshold': 1000000,
+              'funds': [
+                {'key': 'shared', 'name': 'Chi tiêu chung'},
+              ],
+              'requests': spendRequests,
+            },
+          );
+        case ('POST', '/api/v1/finance/spend-requests'):
+          final sent = jsonDecode(body) as Map<String, Object?>;
+          if ((sent['amount']! as int) <= 0) {
+            return (
+              status: 422,
+              body: {
+                'errors': [
+                  {
+                    'code': 'enter_an_amount_above_zero',
+                    'message': 'Enter an amount above zero',
+                    'args': <String>[],
+                  },
+                ],
+              },
+            );
+          }
+          final created = {
+            'id': 'r2',
+            'requesterUserId': 1,
+            'requesterName': 'Sói',
+            'amount': sent['amount'],
+            'purpose': sent['purpose'],
+            'fundKey': sent['fundKey'],
+            'fundName': 'Chi tiêu chung',
+            'createdAtUtc': '2026-11-21T07:00:00Z',
+            'status': 'pending',
+            'answeredByName': '',
+            'canAnswer': false,
+          };
+          spendRequests.insert(0, created);
+          return (status: 201, body: created);
+        case ('POST', '/api/v1/finance/spend-requests/r1/answer'):
+          final sent = jsonDecode(body) as Map<String, Object?>;
+          spendRequests[0] = {
+            ...spendRequests[0],
+            'status': sent['approve']! as bool ? 'approved' : 'declined',
+            'answeredByUserId': 1,
+            'answeredByName': 'Sói',
+            'canAnswer': false,
+          };
+          return (status: 200, body: spendRequests[0]);
+        case ('GET', '/api/v1/finance/money-meeting'):
+          return (
+            status: 200,
+            body: {
+              'cycleStart': '2026-10-05',
+              'cycleEnd': '2026-11-04',
+              'moneyIn': 25000000,
+              'moneyOut': 21000000,
+              'net': 4000000,
+              'unrecordedOut': 0,
+              'uncategorizedOut': 120000,
+              'limits': (dashboardJson['limits']! as List<Object?>),
+              if (meetingNotes.isNotEmpty)
+                'notes': {
+                  'userId': 1,
+                  'userName': 'Sói',
+                  'savedAtUtc': '2026-11-05T13:00:00Z',
+                  'text': meetingNotes.last,
+                },
+            },
+          );
+        case ('POST', '/api/v1/finance/money-meeting/notes'):
+          final sent = jsonDecode(body) as Map<String, Object?>;
+          meetingNotes.add(sent['text']! as String);
+          return (
+            status: 200,
+            body: {
+              'cycleStart': '2026-10-05',
+              'cycleEnd': '2026-11-04',
+              'moneyIn': 1,
+              'moneyOut': 1,
+              'net': 0,
+              'unrecordedOut': 0,
+              'uncategorizedOut': 0,
+              'limits': <Object?>[],
+            },
+          );
         case ('DELETE', '/api/v1/me/sessions/8'):
           return (status: 204, body: null);
         case ('GET', '/api/v1/food/members'):
@@ -537,6 +644,109 @@ void main() {
       findsOneWidget,
       reason: 'back on reconciliation',
     );
+  });
+
+  testWidgets('the overview shows limits, the forecast and what waits for me', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    final scroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('limits-widget')),
+      300,
+      scrollable: scroll,
+    );
+    expect(find.text('1 vượt hạn mức'), findsOneWidget);
+    expect(find.text('Vượt 500.000 ₫'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('1 chờ bạn'),
+      300,
+      scrollable: scroll,
+    );
+    expect(find.text('881.785 ₫ mỗi ngày'), findsOneWidget);
+  });
+
+  testWidgets('the partner agrees to a request and I ask for one myself', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    final scroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('open-spend')),
+      300,
+      scrollable: scroll,
+    );
+    await tester.ensureVisible(find.byKey(const Key('open-spend')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-spend')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sửa máy giặt'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('agree-r1')));
+    await tester.pumpAndSettle();
+    final answer = server.requests.lastWhere(
+      (r) => r.options.path.endsWith('/spend-requests/r1/answer'),
+    );
+    expect(jsonDecode(answer.body), {'approve': true});
+    expect(find.text('Đã được đồng ý bởi Sói'), findsOneWidget);
+
+    // A request without an amount is refused in Vietnamese.
+    await tester.enterText(find.byKey(const Key('spend-purpose')), 'Quà');
+    await tester.tap(find.byKey(const Key('spend-send')));
+    await tester.pumpAndSettle();
+    expect(find.text('Nhập số tiền lớn hơn 0.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('spend-amount')), '1500000');
+    await tester.tap(find.byKey(const Key('spend-send')));
+    await tester.pumpAndSettle();
+    final ask = server.requests.lastWhere(
+      (r) =>
+          r.options.method == 'POST' &&
+          r.options.path.endsWith('/finance/spend-requests'),
+    );
+    expect(jsonDecode(ask.body), {
+      'amount': 1500000,
+      'purpose': 'Quà',
+      'fundKey': 'shared',
+    });
+    expect(find.text('Đang chờ người kia trả lời'), findsOneWidget);
+  });
+
+  testWidgets('the money meeting shows last cycle and saves the notes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    final scroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('open-meeting')),
+      300,
+      scrollable: scroll,
+    );
+    await tester.ensureVisible(find.byKey(const Key('open-meeting')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-meeting')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Khoảng 30 phút mỗi tháng, ở chỗ thoải mái. Bắt đầu bằng những điều đã ổn.',
+      ),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const Key('meeting-notes')),
+      'Tháng tới cắt ăn ngoài',
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('meeting-save')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const Key('meeting-save')));
+    await tester.pumpAndSettle();
+    expect(meetingNotes, ['Tháng tới cắt ăn ngoài']);
   });
 
   testWidgets('sync now reports new transactions', (tester) async {

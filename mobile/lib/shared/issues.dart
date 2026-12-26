@@ -13,6 +13,20 @@ const _byCode = <String, String>{
   'no_account': 'Chưa lưu số tài khoản chung trên trang web.',
   'account_not_in_sepay': 'SePay không có số tài khoản chung này.',
   'pick_a_date': 'Chọn ngày.',
+  // Money habits: spend requests and the money meeting.
+  'enter_an_amount_above_zero': 'Nhập số tiền lớn hơn 0.',
+  'say_what_the_money_is_for': 'Ghi chi cho việc gì.',
+  'choose_a_shared_fund': 'Chọn một quỹ chung.',
+  'set_up_the_budget_first': 'Hãy thiết lập ngân sách trên trang web trước.',
+  'the_request_could_not_be_saved':
+      'Chưa gửi được yêu cầu. Thử lại sau ít phút.',
+  'that_request_was_not_found': 'Không tìm thấy yêu cầu này.',
+  'that_request_was_already_answered': 'Yêu cầu này đã được trả lời.',
+  'your_partner_has_to_answer_your_request':
+      'Người kia cần trả lời yêu cầu của bạn.',
+  'the_answer_could_not_be_saved':
+      'Chưa lưu được câu trả lời. Thử lại sau ít phút.',
+  'write_a_note_first': 'Hãy ghi một ít nội dung trước.',
   'the_amount_must_be_greater_than_0': 'Số tiền phải lớn hơn 0.',
   'the_date_must_be_within_the_last_five_years':
       'Ngày phải nằm trong 5 năm gần đây.',

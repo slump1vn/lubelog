@@ -40,10 +40,18 @@ import 'models/manual_transaction_request.dart'
     as models
     show ManualTransactionRequest;
 import 'models/me.dart' as models show Me;
+import 'models/money_meeting.dart' as models show MoneyMeeting;
+import 'models/money_meeting_note_input.dart'
+    as models
+    show MoneyMeetingNoteInput;
 import 'models/operation_result.dart' as models show OperationResult;
 import 'models/receipt_reading.dart' as models show ReceiptReading;
 import 'models/reconciliation.dart' as models show Reconciliation;
 import 'models/session.dart' as models show Session;
+import 'models/spend_answer.dart' as models show SpendAnswer;
+import 'models/spend_request.dart' as models show SpendRequest;
+import 'models/spend_request_input.dart' as models show SpendRequestInput;
+import 'models/spend_request_list.dart' as models show SpendRequestList;
 import 'models/sync_result.dart' as models show SyncResult;
 import 'models/task.dart' as models show Task;
 import 'models/task_input.dart' as models show TaskInput;
@@ -575,6 +583,241 @@ class ApiClient {
       cancelToken: cancelToken,
     );
     return models.Dashboard.fromJson(response.data as Map<String, Object?>);
+  }
+
+  Future<models.MoneyMeeting> getMoneyMeeting({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/finance/money-meeting",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.MoneyMeeting.fromJson(response.data as Map<String, Object?>);
+  }
+
+  Future<models.MoneyMeeting> saveMoneyMeetingNotes({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.MoneyMeetingNoteInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/finance/money-meeting/notes",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.MoneyMeeting.fromJson(response.data as Map<String, Object?>);
+  }
+
+  Future<models.SpendRequestList> getSpendRequests({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/finance/spend-requests",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.SpendRequestList.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  Future<models.SpendRequest> askToSpend({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.SpendRequestInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/finance/spend-requests",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.SpendRequest.fromJson(response.data as Map<String, Object?>);
+  }
+
+  Future<models.SpendRequest> answerSpendRequest({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required models.SpendAnswer body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/finance/spend-requests/" + Uri.encodeComponent(id) + "/answer",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.SpendRequest.fromJson(response.data as Map<String, Object?>);
   }
 
   Future<models.TransactionPage> listTransactions({
