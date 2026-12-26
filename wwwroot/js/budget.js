@@ -298,7 +298,7 @@ $(document).on('keydown', '.finance-widget', function (e) {
 function openMoneyMeeting() {
     $.get('/Budget/MoneyMeeting', function (data) {
         if (!data) { return; }
-        $("#financeDetailTitle").text($("#financeDashboard .finance-widget[data-meeting] span").first().text().trim());
+        $("#financeDetailTitle").text($("#financeDashboard .finance-widget[data-meeting]").data('title') || '');
         $("#financeDetailBody").html(data);
         showBudgetTimes("#financeDetailBody", { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
         bootstrap.Modal.getOrCreateInstance(document.getElementById('financeDetailModal')).show();
@@ -308,7 +308,7 @@ function openMoneyMeeting() {
 function openSpendRequests() {
     $.get('/Budget/SpendRequests', function (data) {
         if (!data) { return; }
-        $("#financeDetailTitle").text($("#financeDashboard .finance-widget[data-spend] span").first().contents().first().text().trim());
+        $("#financeDetailTitle").text($("#financeDashboard .finance-widget[data-spend]").data('title') || '');
         $("#financeDetailBody").html(data);
         showBudgetTimes("#financeDetailBody", { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
         bootstrap.Modal.getOrCreateInstance(document.getElementById('financeDetailModal')).show();
