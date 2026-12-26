@@ -20,8 +20,10 @@ namespace CarCareTracker.Controllers
         private readonly ITranslationHelper _translator;
         private readonly ISepayLogic _sepayLogic;
         private readonly IReconciliationLogic _reconciliationLogic;
-        public BudgetController(IBudgetLogic budgetLogic, IConfigHelper config, ITranslationHelper translator, ISepayLogic sepayLogic, IReconciliationLogic reconciliationLogic)
+        private readonly IMoneyMeetingLogic _moneyMeetingLogic;
+        public BudgetController(IBudgetLogic budgetLogic, IConfigHelper config, ITranslationHelper translator, ISepayLogic sepayLogic, IReconciliationLogic reconciliationLogic, IMoneyMeetingLogic moneyMeetingLogic)
         {
+            _moneyMeetingLogic = moneyMeetingLogic;
             _reconciliationLogic = reconciliationLogic;
             _budgetLogic = budgetLogic;
             _sepayLogic = sepayLogic;
@@ -86,6 +88,22 @@ namespace CarCareTracker.Controllers
         {
             var householdId = _budgetLogic.GetHouseholdId(GetUserID());
             return PartialView("_Account", _sepayLogic.GetAccountView(householdId));
+        }
+        /// <summary>One-page review of the last finished budget cycle, with room for the couple's notes.</summary>
+        [HttpGet]
+        public IActionResult MoneyMeeting()
+        {
+            return PartialView("_MoneyMeeting", _moneyMeetingLogic.GetView(GetUserID()));
+        }
+        /// <summary>Saves the notes of the money meeting. POST with a JSON body, like Save.</summary>
+        [HttpPost]
+        public IActionResult SaveMoneyMeetingNotes([FromBody] MoneyMeetingNoteInput input)
+        {
+            if (input == null || !_moneyMeetingLogic.SaveNotes(GetUserID(), input.Text))
+            {
+                return Json(OperationResponse.Failed(_translator.Translate(UserLanguage, "Write a note first")));
+            }
+            return Json(OperationResponse.Succeed(_translator.Translate(UserLanguage, "Notes saved")));
         }
         /// <summary>Pulls new transactions from SePay now. POST with a JSON body, like Save.</summary>
         [HttpPost]

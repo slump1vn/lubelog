@@ -1187,5 +1187,17 @@
   "{0}_close_to_the_limit": "{0} sắp hết hạn mức",
   "Over_by_{0}": "Vượt {0}",
   "{0}_left,_about_{1}_a_day": "Còn {0}, khoảng {1} mỗi ngày",
-  "{0}_spent_this_cycle_has_no_category_yet,_so_it_is_not_counted_above.": "{0} đã chi trong kỳ này chưa có hạng mục nên chưa tính vào các hạn mức trên."
+  "{0}_spent_this_cycle_has_no_category_yet,_so_it_is_not_counted_above.": "{0} đã chi trong kỳ này chưa có hạng mục nên chưa tính vào các hạn mức trên.",
+  "Monthly_money_meeting": "Họp tiền hằng tháng",
+  "About_30_minutes,_once_a_month,_somewhere_relaxed._Start_with_what_went_well.": "Khoảng 30 phút mỗi tháng, ở chỗ thoải mái. Bắt đầu bằng những điều đã ổn.",
+  "Set_up_the_budget_first_to_see_how_the_month_went.": "Hãy thiết lập ngân sách trước để xem tháng vừa rồi ra sao.",
+  "Talk_it_through": "Cùng trao đổi",
+  "What_went_well_this_month?": "Tháng này điều gì ổn?",
+  "What_should_we_change_next_month?": "Tháng tới nên chỉnh điều gì?",
+  "Is_there_an_unusual_expense_coming_up?": "Tháng tới có khoản chi bất thường nào không?",
+  "Our_notes": "Ghi chú của hai vợ chồng",
+  "Save_notes": "Lưu ghi chú",
+  "Last_notes": "Ghi chú gần nhất",
+  "Write_a_note_first": "Hãy ghi một ít nội dung trước",
+  "Notes_saved": "Đã lưu ghi chú"
 }

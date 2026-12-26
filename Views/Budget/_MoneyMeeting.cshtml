@@ -1,0 +1,66 @@
+@using CarCareTracker.Helper
+@using CarCareTracker.Logic
+@using System.Globalization
+@inject IConfigHelper config
+@inject ITranslationHelper translator
+@model MoneyMeetingViewModel
+@{
+    var userLanguage = config.GetUserConfig(User).UserLanguage;
+    string T(string text) => translator.Translate(userLanguage, text);
+    string Money(long value) => value.ToString("N0", CultureInfo.CurrentCulture) + " ₫";
+    string Signed(long value) => (value > 0 ? "+" : value < 0 ? "-" : "") + Money(Math.Abs(value));
+    string Day(DateOnly value) => value.ToString("dd/MM", CultureInfo.InvariantCulture);
+    var over = Model.Limits.Where(x => x.Level == "over").ToList();
+}
+<div id="moneyMeeting">
+    <p class="text-muted small mb-2">@T("About 30 minutes, once a month, somewhere relaxed. Start with what went well.")</p>
+    <div class="fw-semibold mb-1">@T("Budget cycle") @Day(Model.CycleStart) – @Day(Model.CycleEnd)</div>
+    <div class="row g-2">
+        <div class="col-4"><div class="text-muted small">@T("Money in this cycle")</div><div class="fw-semibold text-success text-break">@Money(Model.MoneyIn)</div></div>
+        <div class="col-4"><div class="text-muted small">@T("Money out this cycle")</div><div class="fw-semibold text-danger text-break">@Money(Model.MoneyOut)</div></div>
+        <div class="col-4"><div class="text-muted small">@T("Net this cycle")</div><div class="fw-semibold text-break @(Model.Net >= 0 ? "text-success" : "text-danger")">@Signed(Model.Net)</div></div>
+    </div>
+    @if (Model.UnrecordedOut > 0 || Model.UncategorizedOut > 0)
+    {
+        <div class="small text-muted mt-2">
+            @if (Model.UnrecordedOut > 0) { <div>@string.Format(T("incl. {0} found from the balance"), Money(Model.UnrecordedOut))</div> }
+            @if (Model.UncategorizedOut > 0) { <div>@string.Format(T("{0} spent this cycle has no category yet, so it is not counted above."), Money(Model.UncategorizedOut))</div> }
+        </div>
+    }
+    @if (Model.Limits.Any())
+    {
+        <div class="fw-semibold mt-3 mb-1">@T("Spending limits") (@string.Format(T("{0} over the limit"), over.Count))</div>
+        <ul class="list-group list-group-flush">
+            @foreach (var item in Model.Limits)
+            {
+                <li class="list-group-item px-0 d-flex justify-content-between gap-2">
+                    <span class="text-break">@item.Name</span>
+                    <span class="text-nowrap small @(item.Level == "over" ? "text-danger fw-semibold" : "text-muted")">@Money(item.Spent) / @Money(item.Limit) (@item.Percent%)</span>
+                </li>
+            }
+        </ul>
+    }
+    else if (!Model.HasProfile)
+    {
+        <div class="text-muted mt-3">@T("Set up the budget first to see how the month went.")</div>
+    }
+    <div class="fw-semibold mt-3 mb-1">@T("Talk it through")</div>
+    <ol class="mb-2">
+        <li>@T("What went well this month?")</li>
+        <li>@T("What should we change next month?")</li>
+        <li>@T("Is there an unusual expense coming up?")</li>
+    </ol>
+    <label for="moneyMeetingNotes" class="form-label small mb-1">@T("Our notes")</label>
+    <textarea id="moneyMeetingNotes" class="form-control" rows="4" maxlength="@MoneyMeetingRules.MaxNoteLength"></textarea>
+    <div class="mt-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+        <button type="button" class="btn btn-primary btn-sm" onclick="saveMoneyMeetingNotes()"><i class="bi bi-save me-1"></i>@T("Save notes")</button>
+        @if (Model.Notes != null)
+        {
+            <span class="small text-muted">@T("Last notes"): @Model.UserNames.GetValueOrDefault(Model.Notes.UserId, Model.Notes.UserId.ToString()) · <time class="budget-time" datetime="@Model.Notes.TimestampUtc.ToString("o")">@Model.Notes.TimestampUtc.ToString("u")</time></span>
+        }
+    </div>
+    @if (Model.Notes != null)
+    {
+        <div class="border rounded p-2 mt-2 small text-break" style="white-space:pre-wrap">@Model.Notes.Text</div>
+    }
+</div>
