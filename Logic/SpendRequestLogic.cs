@@ -1,5 +1,6 @@
 using CarCareTracker.External.Interfaces;
 using CarCareTracker.Models;
+using CarCareTracker.Models.Api;
 
 namespace CarCareTracker.Logic
 {
@@ -12,6 +13,8 @@ namespace CarCareTracker.Logic
         (SpendRequest? Request, string? Error) Answer(int userId, SpendAnswerInput input);
         /// <summary>How many requests wait for this user's answer.</summary>
         int CountWaitingFor(int userId);
+        /// <summary>Requests still waiting for an answer, for Home Assistant to announce.</summary>
+        List<HaSpendRequestDto> GetPendingForHomeAssistant(int userId);
     }
     public class SpendRequestLogic : ISpendRequestLogic
     {
@@ -40,6 +43,23 @@ namespace CarCareTracker.Logic
         public int CountWaitingFor(int userId)
         {
             return Load(_budgetLogic.GetHouseholdId(userId)).Count(x => SpendRequestRules.CanAnswer(x, userId));
+        }
+        public List<HaSpendRequestDto> GetPendingForHomeAssistant(int userId)
+        {
+            var householdId = _budgetLogic.GetHouseholdId(userId);
+            var members = _budgetLogic.GetHouseholdMembers(householdId).DistinctBy(x => x.UserId).ToList();
+            var names = members.ToDictionary(x => x.UserId, x => x.Name);
+            return Load(householdId).Where(x => x.Status == SpendRequestStatus.Pending).Select(x => new HaSpendRequestDto
+            {
+                Id = x.Id,
+                RequesterId = x.RequesterUserId,
+                Requester = names.GetValueOrDefault(x.RequesterUserId, x.RequesterUserId.ToString()),
+                Amount = x.Amount,
+                Purpose = x.Purpose,
+                Fund = x.FundName,
+                CreatedAtUtc = DateTime.SpecifyKind(x.CreatedUtc, DateTimeKind.Utc),
+                WaitingIds = members.Select(m => m.UserId).Where(id => id != x.RequesterUserId).ToList()
+            }).ToList();
         }
         public (SpendRequest? Request, string? Error) Ask(int userId, SpendRequestInput input)
         {

@@ -43,6 +43,7 @@ namespace CarCareTracker.Tests
         [InlineData(typeof(HaTaskDto), "HaTask")]
         [InlineData(typeof(HaTaskReminderDto), "HaTaskReminder")]
         [InlineData(typeof(TaskMemberDto), "TaskMember")]
+        [InlineData(typeof(HaSpendRequestDto), "HaSpendRequest")]
         public void EveryHomeAssistantFieldIsDocumented(Type dto, string schemaName)
         {
             var documented = HaSchemas().GetProperty(schemaName).GetProperty("properties").EnumerateObject().Select(x => x.Name).ToHashSet();

@@ -120,6 +120,7 @@ Tiền "chi" trong kỳ có thể gồm phần **suy từ số dư** chứ chưa
 | 8:00 mỗi sáng, nếu có việc xe quá hạn hoặc còn ≤ 14 ngày / ≤ 500 km | Danh sách, ví dụ `2020 Honda Vision: Thay nhớt (còn 4 ngày hoặc còn 400 km)` | cả hai |
 | Ngay khi có mục chi vừa chạm 100% hạn mức | Tên mục và phần trăm | cả hai |
 | 20:00 hôm trước ngày có khoản theo kế hoạch ngân sách (ngày lương, ngày trả nợ) | Khoản và số tiền | cả hai |
+| Ngay khi một người gửi "Xin chi" từ 1 triệu trở lên (quỹ chung) | `🙋 Sói xin chi 1.500.000 ₫`, kèm mục đích và quỹ | chỉ người cần trả lời (người kia); trả lời trong app, tab Tổng quan → Xin chi |
 
 Đổi ngưỡng nhắc xe bằng cách sửa `withinDays` và `withinKm` trong `soitho_summary_url`. Ngưỡng "khẩn cấp" của chính app (cột Urgency) vẫn theo cài đặt của LubeLogger.
 

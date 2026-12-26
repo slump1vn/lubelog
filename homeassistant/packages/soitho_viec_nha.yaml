@@ -97,6 +97,25 @@ automation:
                   {%- if due %} ({{ due[8:10] }}/{{ due[5:7] }}{{ ' ' ~ due[11:16] if due | length > 10 }}){% endif %}
                 tag: "soitho-viec-moi-{{ trigger.event.data.uid }}"
 
+  - id: soitho_spend_request
+    alias: "Sói & Thỏ – Xin đồng thuận khoản chi"
+    description: "Báo cho người kia khi có yêu cầu chi từ quỹ chung. Trả lời trong app."
+    mode: queued
+    max: 20
+    triggers:
+      - trigger: event
+        event_type: soitho_spend_request
+    actions:
+      - repeat:
+          for_each: "{{ trigger.event.data.members }}"
+          sequence:
+            - action: script.soitho_bao_viec
+              data:
+                member: "{{ repeat.item }}"
+                title: "🙋 {{ trigger.event.data.requester }} xin chi {{ '{:,.0f}'.format(trigger.event.data.amount).replace(',', '.') }} ₫"
+                message: "{{ trigger.event.data.purpose }} ({{ trigger.event.data.fund }}). Mở app Sói & Thỏ để trả lời."
+                tag: "soitho-xin-chi-{{ trigger.event.data.id }}"
+
   - id: soitho_task_done_button
     alias: "Sói & Thỏ – Nút Xong trên thông báo"
     mode: queued

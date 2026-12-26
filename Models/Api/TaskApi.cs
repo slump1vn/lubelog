@@ -113,6 +113,20 @@ namespace CarCareTracker.Models.Api
         public List<HaTaskDto> Items { get; set; } = new();
         /// <summary>Reminders of the members who chose Home Assistant: the last hour and what is coming, soonest first.</summary>
         public List<HaTaskReminderDto> Reminders { get; set; } = new();
+        /// <summary>Requests to spend from a shared fund that wait for the partner's answer. Home Assistant tells the partner once.</summary>
+        public List<HaSpendRequestDto> SpendRequests { get; set; } = new();
+    }
+    public class HaSpendRequestDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public int RequesterId { get; set; }
+        public string Requester { get; set; } = string.Empty;
+        public long Amount { get; set; }
+        public string Purpose { get; set; } = string.Empty;
+        public string Fund { get; set; } = string.Empty;
+        public DateTime CreatedAtUtc { get; set; }
+        /// <summary>Members who have to answer: everybody but the requester.</summary>
+        public List<int> WaitingIds { get; set; } = new();
     }
     public class HaTaskDto
     {
