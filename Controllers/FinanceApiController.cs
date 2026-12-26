@@ -28,12 +28,16 @@ namespace CarCareTracker.Controllers
         private readonly IReconciliationLogic _reconciliationLogic;
         private readonly ISessionLogic _sessionLogic;
         private readonly IReceiptLogic _receiptLogic;
+        private readonly IMoneyMeetingLogic _moneyMeetingLogic;
+        private readonly ISpendRequestLogic _spendRequestLogic;
         //a sync asked for within this time returns the last result instead of calling SePay again.
         private static readonly TimeSpan SyncCooldown = TimeSpan.FromSeconds(30);
         private static readonly object budgetLock = new object();
         public FinanceApiController(IBudgetLogic budgetLogic, ISepayLogic sepayLogic, IBankTransactionDataAccess transactionData,
-            IReconciliationLogic reconciliationLogic, ISessionLogic sessionLogic, IReceiptLogic receiptLogic)
+            IReconciliationLogic reconciliationLogic, ISessionLogic sessionLogic, IReceiptLogic receiptLogic, IMoneyMeetingLogic moneyMeetingLogic, ISpendRequestLogic spendRequestLogic)
         {
+            _moneyMeetingLogic = moneyMeetingLogic;
+            _spendRequestLogic = spendRequestLogic;
             _budgetLogic = budgetLogic;
             _sepayLogic = sepayLogic;
             _transactionData = transactionData;
@@ -75,7 +79,68 @@ namespace CarCareTracker.Controllers
         [HttpGet("finance/dashboard")]
         public ActionResult<DashboardDto> Dashboard()
         {
-            return FinanceApiRules.ToDto(_sepayLogic.GetDashboard(HouseholdId));
+            var dashboard = _sepayLogic.GetDashboard(HouseholdId);
+            dashboard.SpendRequestsWaiting = _spendRequestLogic.CountWaitingFor(UserId);
+            return FinanceApiRules.ToDto(dashboard);
+        }
+        /// <summary>Summary of the last finished budget cycle for the monthly money meeting, with the couple's notes.</summary>
+        [HttpGet("finance/money-meeting")]
+        public ActionResult<MoneyMeetingDto> MoneyMeeting()
+        {
+            return FinanceApiRules.ToDto(_moneyMeetingLogic.GetView(UserId));
+        }
+        /// <summary>Saves the notes of the money meeting for the last finished cycle (a new version; the newest is shown).</summary>
+        [HttpPost("finance/money-meeting/notes")]
+        public ActionResult<MoneyMeetingDto> SaveMoneyMeetingNotes([FromBody] MoneyMeetingNoteInputDto input)
+        {
+            if (!HasBearer)
+            {
+                return NeedsBearer();
+            }
+            if (!_moneyMeetingLogic.SaveNotes(UserId, input?.Text))
+            {
+                return RuleProblem(StatusCodes.Status422UnprocessableEntity, "Notes not saved", new[] { "Write a note first" });
+            }
+            return FinanceApiRules.ToDto(_moneyMeetingLogic.GetView(UserId));
+        }
+        /// <summary>Requests to spend from a shared fund and the partner's answers, newest first.</summary>
+        [HttpGet("finance/spend-requests")]
+        public ActionResult<SpendRequestListDto> SpendRequests()
+        {
+            return FinanceApiRules.ToDto(_spendRequestLogic.GetView(UserId));
+        }
+        /// <summary>Asks the partner to agree to an unplanned shared expense. Personal funds cannot be asked about.</summary>
+        [HttpPost("finance/spend-requests")]
+        public ActionResult<SpendRequestDto> AskToSpend([FromBody] SpendRequestInputDto input)
+        {
+            if (!HasBearer)
+            {
+                return NeedsBearer();
+            }
+            var (request, error) = _spendRequestLogic.Ask(UserId, new SpendRequestInput { Amount = input?.Amount ?? 0, Purpose = input?.Purpose ?? string.Empty, FundKey = input?.FundKey ?? string.Empty });
+            if (request == null)
+            {
+                return RuleProblem(StatusCodes.Status422UnprocessableEntity, "Request not sent", new[] { error ?? "Invalid" });
+            }
+            var names = _budgetLogic.GetHouseholdMembers(HouseholdId).ToDictionary(x => x.UserId, x => x.Name);
+            return StatusCode(StatusCodes.Status201Created, FinanceApiRules.ToDto(request, UserId, names));
+        }
+        /// <summary>The partner agrees or asks to talk it over. 409 when it was already answered.</summary>
+        [HttpPost("finance/spend-requests/{id}/answer")]
+        public ActionResult<SpendRequestDto> AnswerSpendRequest(string id, [FromBody] SpendAnswerDto input)
+        {
+            if (!HasBearer)
+            {
+                return NeedsBearer();
+            }
+            var (request, error) = _spendRequestLogic.Answer(UserId, new SpendAnswerInput { Id = id, Approve = input?.Approve ?? false });
+            if (error != null)
+            {
+                var status = request == null ? StatusCodes.Status404NotFound : request.Status != SpendRequestStatus.Pending ? StatusCodes.Status409Conflict : StatusCodes.Status403Forbidden;
+                return RuleProblem(status, "Request not answered", new[] { error });
+            }
+            var names = _budgetLogic.GetHouseholdMembers(HouseholdId).ToDictionary(x => x.UserId, x => x.Name);
+            return FinanceApiRules.ToDto(request!, UserId, names);
         }
         /// <summary>Transactions of the joint account, newest first, a page at a time.</summary>
         [HttpGet("finance/transactions")]

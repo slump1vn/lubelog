@@ -7,9 +7,9 @@ namespace CarCareTracker.Logic
     {
         SpendRequestsViewModel GetView(int userId);
         /// <summary>Returns an error message (English, to be translated) or null on success.</summary>
-        string? Ask(int userId, SpendRequestInput input);
+        (SpendRequest? Request, string? Error) Ask(int userId, SpendRequestInput input);
         /// <summary>Returns an error message (English, to be translated) or null on success.</summary>
-        string? Answer(int userId, SpendAnswerInput input);
+        (SpendRequest? Request, string? Error) Answer(int userId, SpendAnswerInput input);
         /// <summary>How many requests wait for this user's answer.</summary>
         int CountWaitingFor(int userId);
     }
@@ -41,14 +41,14 @@ namespace CarCareTracker.Logic
         {
             return Load(_budgetLogic.GetHouseholdId(userId)).Count(x => SpendRequestRules.CanAnswer(x, userId));
         }
-        public string? Ask(int userId, SpendRequestInput input)
+        public (SpendRequest? Request, string? Error) Ask(int userId, SpendRequestInput input)
         {
             var householdId = _budgetLogic.GetHouseholdId(userId);
             var profile = _budgetData.GetBudgetProfile(householdId);
             var error = SpendRequestRules.Validate(input, profile);
             if (error != null)
             {
-                return error;
+                return (null, error);
             }
             var fund = SpendRequestRules.RequestableFunds(profile).First(x => x.Key == input.FundKey);
             var request = new SpendRequest
@@ -61,21 +61,21 @@ namespace CarCareTracker.Logic
                 FundName = fund.Name,
                 CreatedUtc = DateTime.UtcNow
             };
-            return _budgetData.AddAuditEntry(SpendRequestRules.AskEntry(householdId, request)) ? null : "The request could not be saved";
+            return _budgetData.AddAuditEntry(SpendRequestRules.AskEntry(householdId, request)) ? (request, null) : (null, "The request could not be saved");
         }
-        public string? Answer(int userId, SpendAnswerInput input)
+        public (SpendRequest? Request, string? Error) Answer(int userId, SpendAnswerInput input)
         {
             var householdId = _budgetLogic.GetHouseholdId(userId);
             var request = Load(householdId).FirstOrDefault(x => x.Id == input?.Id);
             if (request == null)
             {
-                return "That request was not found";
+                return (null, "That request was not found");
             }
             if (!SpendRequestRules.CanAnswer(request, userId))
             {
-                return request.Status != SpendRequestStatus.Pending ? "That request was already answered" : "Your partner has to answer your request";
+                return (request, request.Status != SpendRequestStatus.Pending ? "That request was already answered" : "Your partner has to answer your request");
             }
-            return _budgetData.AddAuditEntry(new BudgetAuditEntry
+            var saved = _budgetData.AddAuditEntry(new BudgetAuditEntry
             {
                 HouseholdId = householdId,
                 UserId = userId,
@@ -83,7 +83,12 @@ namespace CarCareTracker.Logic
                 Entity = SpendRequestRules.AuditEntity,
                 Action = input!.Approve ? SpendRequestRules.ApproveAction : SpendRequestRules.DeclineAction,
                 Before = request.Id
-            }) ? null : "The answer could not be saved";
+            });
+            if (!saved)
+            {
+                return (null, "The answer could not be saved");
+            }
+            return (Load(householdId).First(x => x.Id == request.Id), null);
         }
     }
 }

@@ -118,13 +118,13 @@ namespace CarCareTracker.Controllers
         [HttpPost]
         public IActionResult AskToSpend([FromBody] SpendRequestInput input)
         {
-            var error = _spendRequestLogic.Ask(GetUserID(), input);
+            var error = _spendRequestLogic.Ask(GetUserID(), input).Error;
             return Json(error == null ? OperationResponse.Succeed(_translator.Translate(UserLanguage, "Request sent")) : OperationResponse.Failed(_translator.Translate(UserLanguage, error)));
         }
         [HttpPost]
         public IActionResult AnswerSpendRequest([FromBody] SpendAnswerInput input)
         {
-            var error = _spendRequestLogic.Answer(GetUserID(), input);
+            var error = _spendRequestLogic.Answer(GetUserID(), input).Error;
             return Json(error == null ? OperationResponse.Succeed(_translator.Translate(UserLanguage, "Answer saved")) : OperationResponse.Failed(_translator.Translate(UserLanguage, error)));
         }
         /// <summary>Pulls new transactions from SePay now. POST with a JSON body, like Save.</summary>
