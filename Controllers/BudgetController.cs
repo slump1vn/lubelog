@@ -21,8 +21,10 @@ namespace CarCareTracker.Controllers
         private readonly ISepayLogic _sepayLogic;
         private readonly IReconciliationLogic _reconciliationLogic;
         private readonly IMoneyMeetingLogic _moneyMeetingLogic;
-        public BudgetController(IBudgetLogic budgetLogic, IConfigHelper config, ITranslationHelper translator, ISepayLogic sepayLogic, IReconciliationLogic reconciliationLogic, IMoneyMeetingLogic moneyMeetingLogic)
+        private readonly ISpendRequestLogic _spendRequestLogic;
+        public BudgetController(IBudgetLogic budgetLogic, IConfigHelper config, ITranslationHelper translator, ISepayLogic sepayLogic, IReconciliationLogic reconciliationLogic, IMoneyMeetingLogic moneyMeetingLogic, ISpendRequestLogic spendRequestLogic)
         {
+            _spendRequestLogic = spendRequestLogic;
             _moneyMeetingLogic = moneyMeetingLogic;
             _reconciliationLogic = reconciliationLogic;
             _budgetLogic = budgetLogic;
@@ -80,7 +82,9 @@ namespace CarCareTracker.Controllers
         public IActionResult Dashboard()
         {
             var householdId = _budgetLogic.GetHouseholdId(GetUserID());
-            return PartialView("_Dashboard", _sepayLogic.GetDashboard(householdId));
+            var dashboard = _sepayLogic.GetDashboard(householdId);
+            dashboard.SpendRequestsWaiting = _spendRequestLogic.CountWaitingFor(GetUserID());
+            return PartialView("_Dashboard", dashboard);
         }
         /// <summary>The joint account card: balance, money in and out this cycle, latest transactions.</summary>
         [HttpGet]
@@ -104,6 +108,24 @@ namespace CarCareTracker.Controllers
                 return Json(OperationResponse.Failed(_translator.Translate(UserLanguage, "Write a note first")));
             }
             return Json(OperationResponse.Succeed(_translator.Translate(UserLanguage, "Notes saved")));
+        }
+        /// <summary>Requests to spend from a shared fund, and the partner's answers.</summary>
+        [HttpGet]
+        public IActionResult SpendRequests()
+        {
+            return PartialView("_SpendRequests", _spendRequestLogic.GetView(GetUserID()));
+        }
+        [HttpPost]
+        public IActionResult AskToSpend([FromBody] SpendRequestInput input)
+        {
+            var error = _spendRequestLogic.Ask(GetUserID(), input);
+            return Json(error == null ? OperationResponse.Succeed(_translator.Translate(UserLanguage, "Request sent")) : OperationResponse.Failed(_translator.Translate(UserLanguage, error)));
+        }
+        [HttpPost]
+        public IActionResult AnswerSpendRequest([FromBody] SpendAnswerInput input)
+        {
+            var error = _spendRequestLogic.Answer(GetUserID(), input);
+            return Json(error == null ? OperationResponse.Succeed(_translator.Translate(UserLanguage, "Answer saved")) : OperationResponse.Failed(_translator.Translate(UserLanguage, error)));
         }
         /// <summary>Pulls new transactions from SePay now. POST with a JSON body, like Save.</summary>
         [HttpPost]

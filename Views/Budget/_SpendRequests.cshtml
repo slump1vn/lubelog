@@ -1,0 +1,71 @@
+@using CarCareTracker.Helper
+@using CarCareTracker.Logic
+@using System.Globalization
+@inject IConfigHelper config
+@inject ITranslationHelper translator
+@model SpendRequestsViewModel
+@{
+    var userLanguage = config.GetUserConfig(User).UserLanguage;
+    string T(string text) => translator.Translate(userLanguage, text);
+    string Money(long value) => value.ToString("N0", CultureInfo.CurrentCulture) + " ₫";
+    string Name(int id) => Model.UserNames.GetValueOrDefault(id, id.ToString());
+}
+<div id="spendRequests">
+    <p class="text-muted small">@string.Format(T("Ask your partner before an unplanned shared expense of {0} or more. Personal funds never need an answer."), Money(Model.ApprovalThreshold))</p>
+    @foreach (var request in Model.Requests.Where(x => x.Status == SpendRequestStatus.Pending))
+    {
+        <div class="card mb-2">
+            <div class="card-body py-2">
+                <div class="d-flex justify-content-between gap-2">
+                    <span class="text-break">@request.Purpose</span>
+                    <span class="fw-semibold text-nowrap">@Money(request.Amount)</span>
+                </div>
+                <div class="small text-muted">@Name(request.RequesterUserId) · @request.FundName · <time class="budget-time" datetime="@request.CreatedUtc.ToString("o")">@request.CreatedUtc.ToString("u")</time></div>
+                @if (request.RequesterUserId != Model.CurrentUserId)
+                {
+                    <div class="mt-2 d-flex gap-2">
+                        <button type="button" class="btn btn-success btn-sm" onclick="answerSpendRequest('@request.Id', true)"><i class="bi bi-check-lg me-1"></i>@T("Agree")</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="answerSpendRequest('@request.Id', false)">@T("Talk it over")</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="small mt-1">@T("Waiting for your partner")</div>
+                }
+            </div>
+        </div>
+    }
+    @if (Model.Funds.Any())
+    {
+        <div class="fw-semibold mt-3 mb-1">@T("Ask to spend")</div>
+        <div class="row g-2">
+            <div class="col-12 col-sm-5"><input id="spendAmount" type="number" min="1" step="1000" class="form-control" placeholder="@T("Amount")" aria-label="@T("Amount")"></div>
+            <div class="col-12 col-sm-7">
+                <select id="spendFund" class="form-select" aria-label="@T("Fund")">
+                    @foreach (var fund in Model.Funds)
+                    {
+                        <option value="@fund.Key">@fund.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12"><input id="spendPurpose" type="text" maxlength="@SpendRequestRules.MaxPurposeLength" class="form-control" placeholder="@T("What is it for?")" aria-label="@T("What is it for?")"></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm mt-2" onclick="askToSpend()"><i class="bi bi-send me-1"></i>@T("Send request")</button>
+    }
+    @if (Model.Requests.Any(x => x.Status != SpendRequestStatus.Pending))
+    {
+        <div class="fw-semibold mt-3 mb-1">@T("Earlier requests")</div>
+        <ul class="list-group list-group-flush">
+            @foreach (var request in Model.Requests.Where(x => x.Status != SpendRequestStatus.Pending))
+            {
+                <li class="list-group-item px-0 small">
+                    <div class="d-flex justify-content-between gap-2"><span class="text-break">@request.Purpose</span><span class="text-nowrap">@Money(request.Amount)</span></div>
+                    <div class="@(request.Status == SpendRequestStatus.Approved ? "text-success" : "text-muted")">
+                        @(request.Status == SpendRequestStatus.Approved ? T("Agreed by") : T("To talk over with")) @Name(request.AnsweredByUserId)
+                        @if (request.AnsweredUtc.HasValue) { <text> · </text><time class="budget-time" datetime="@request.AnsweredUtc.Value.ToString("o")">@request.AnsweredUtc.Value.ToString("u")</time> }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>

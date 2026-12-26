@@ -167,6 +167,8 @@ namespace CarCareTracker.Models
         public long UncategorizedOut { get; set; }
         /// <summary>Money until the next payday; null when the balance, a payday or the budget is missing.</summary>
         public CashForecast? Forecast { get; set; }
+        /// <summary>Requests to spend that the signed-in user has yet to answer.</summary>
+        public int SpendRequestsWaiting { get; set; }
     }
     /// <summary>What the joint account can spend until the next payday, after the fixed payments due before it.</summary>
     public class CashForecast

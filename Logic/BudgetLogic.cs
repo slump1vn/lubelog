@@ -102,8 +102,8 @@ namespace CarCareTracker.Logic
         }
         public List<BudgetAuditEntry> GetRecentChanges(int userId, int limit = 20)
         {
-            //money meeting notes share the audit table but are not changes to the budget.
-            return _budgetData.GetAuditEntries(GetHouseholdId(userId), limit * 5).Where(x => x.Entity != MoneyMeetingRules.AuditEntity).Take(limit).ToList();
+            //meeting notes and spend requests share the audit table but are not changes to the budget.
+            return _budgetData.GetAuditEntries(GetHouseholdId(userId), limit * 5).Where(x => x.Entity == nameof(BudgetProfile)).Take(limit).ToList();
         }
         private string GetUserName(int userId)
         {

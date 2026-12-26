@@ -279,6 +279,8 @@ function openFinanceDetail(name) {
 function openFinanceWidget(widget) {
     if ($(widget).data('meeting')) {
         openMoneyMeeting();
+    } else if ($(widget).data('spend')) {
+        openSpendRequests();
     } else {
         openFinanceDetail($(widget).data('detail'));
     }
@@ -300,6 +302,40 @@ function openMoneyMeeting() {
         $("#financeDetailBody").html(data);
         showBudgetTimes("#financeDetailBody", { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
         bootstrap.Modal.getOrCreateInstance(document.getElementById('financeDetailModal')).show();
+    });
+}
+// Ask the partner before an unplanned shared expense.
+function openSpendRequests() {
+    $.get('/Budget/SpendRequests', function (data) {
+        if (!data) { return; }
+        $("#financeDetailTitle").text($("#financeDashboard .finance-widget[data-spend] span").first().contents().first().text().trim());
+        $("#financeDetailBody").html(data);
+        showBudgetTimes("#financeDetailBody", { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('financeDetailModal')).show();
+    });
+}
+function askToSpend() {
+    $.ajax({
+        url: '/Budget/AskToSpend',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ amount: parseInt($("#spendAmount").val(), 10) || 0, fundKey: $("#spendFund").val(), purpose: $("#spendPurpose").val() }),
+        success: function (result) {
+            if (result.success) { successToast(result.message); openSpendRequests(); } else { errorToast(result.message); }
+        },
+        error: function () { errorToast(genericErrorMessage()); }
+    });
+}
+function answerSpendRequest(id, approve) {
+    $.ajax({
+        url: '/Budget/AnswerSpendRequest',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ id: id, approve: approve }),
+        success: function (result) {
+            if (result.success) { successToast(result.message); openSpendRequests(); loadFinanceDashboard(); } else { errorToast(result.message); }
+        },
+        error: function () { errorToast(genericErrorMessage()); }
     });
 }
 function saveMoneyMeetingNotes() {
