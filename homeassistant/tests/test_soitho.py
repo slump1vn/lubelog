@@ -28,6 +28,7 @@ from custom_components.soitho.const import (
     DOMAIN,
     EVENT_ASSIGNED,
     EVENT_REMINDER,
+    EVENT_SPEND_REQUEST,
 )
 
 URL = "http://app.test:8080"
@@ -301,6 +302,37 @@ async def test_new_task_told_to_the_other_one(
     assert len(events) == 2
 
 
+def spend(request_id: str, **changes: Any) -> dict[str, Any]:
+    """One request to spend, as the server sends it."""
+    return {
+        "id": request_id,
+        "requesterId": 1,
+        "requester": "Sói",
+        "amount": 2500000,
+        "purpose": "Sửa máy giặt",
+        "fund": "Chi tiêu chung",
+        "createdAtUtc": "2026-12-22T01:00:30Z",
+        "waitingIds": [2],
+        **changes,
+    }
+
+
+async def test_spend_request_told_once_to_the_partner(
+    hass: HomeAssistant, server: Server, freezer: FrozenDateTimeFactory
+) -> None:
+    """The partner hears of it once; one that was there before the install is not news."""
+    events = async_capture_events(hass, EVENT_SPEND_REQUEST)
+    server.says(answer(spendRequests=[spend("old")]))
+    await server.start()
+    server.says(answer(spendRequests=[spend("old"), spend("new")]))
+    await later(hass, freezer, "2026-12-22T01:01:05+00:00")
+    assert [(e.data["id"], e.data["members"], e.data["amount"]) for e in events] == [
+        ("new", ["Thỏ"], 2500000)
+    ]
+    await later(hass, freezer, "2026-12-22T01:02:10+00:00")
+    assert len(events) == 1
+
+
 async def test_config_flow(hass: HomeAssistant, server: Server) -> None:
     """The address is tidied, the code is tried first, a new one can be given."""
     server.says(status=401)
@@ -358,7 +390,7 @@ async def test_ready_made_automations(
         hass, "automation", {"automation": package["automation"]}
     )
     await hass.async_block_till_done()
-    assert len(hass.states.async_entity_ids("automation")) == 4
+    assert len(hass.states.async_entity_ids("automation")) == 5
 
     reminder = {
         "key": "k", "at": "2026-12-22T09:00:00+07:00", "uid": "1:2026-12-22",
@@ -377,8 +409,22 @@ async def test_ready_made_automations(
     assert tho[0].data["message"] == "Mua hoa (24/12 18:30)"
     assert tho[0].data["data"]["actions"] == []
 
+    server.says(answer(old, spendRequests=[spend("s1")]))
+    await later(hass, freezer, "2026-12-22T01:02:10+00:00")
+    assert not soi
+    assert tho[-1].data["title"] == "🙋 Sói xin chi 2.500.000 ₫"
+    assert tho[-1].data["message"] == "Sửa máy giặt (Chi tiêu chung). Mở app Sói & Thỏ để trả lời."
+    server.says(
+        answer(
+            old,
+            item(2, "Mua hoa", assigneeId=2, dueAt="2026-12-24T18:30:00+07:00"),
+            reminders=[reminder],
+        )
+    )
+    await later(hass, freezer, "2026-12-22T01:03:20+00:00")
+
     await later(hass, freezer, "2026-12-22T02:00:01+00:00")
-    assert len(tho) == 1
+    assert len(tho) == 2  # the new task, and the request to spend
     assert soi[0].data["title"] == "⏰ Đổ rác"
     assert soi[0].data["message"] == "Hạn 09:00 hôm nay"
     button = soi[0].data["data"]["actions"][0]

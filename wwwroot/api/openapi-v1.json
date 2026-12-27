@@ -34,6 +34,65 @@
         }
       }
     },
+    "/api/v1/finance/money-meeting": {
+      "get": {
+        "summary": "Summary of the last finished budget cycle for the monthly money meeting",
+        "operationId": "getMoneyMeeting",
+        "responses": {
+          "200": { "description": "Summary with the notes saved for that cycle", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MoneyMeeting" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/finance/money-meeting/notes": {
+      "post": {
+        "summary": "Save the couple's notes of the money meeting (a new version; the newest is shown)",
+        "operationId": "saveMoneyMeetingNotes",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MoneyMeetingNoteInput" } } } },
+        "responses": {
+          "200": { "description": "The summary with the saved notes", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MoneyMeeting" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Problem" },
+          "422": { "$ref": "#/components/responses/RuleProblem" }
+        }
+      }
+    },
+    "/api/v1/finance/spend-requests": {
+      "get": {
+        "summary": "Requests to spend from a shared fund, newest first",
+        "operationId": "getSpendRequests",
+        "responses": {
+          "200": { "description": "Requests and the funds that can be asked about", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SpendRequestList" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "post": {
+        "summary": "Ask the partner to agree to an unplanned shared expense",
+        "operationId": "askToSpend",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SpendRequestInput" } } } },
+        "responses": {
+          "201": { "description": "Sent", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SpendRequest" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Problem" },
+          "422": { "$ref": "#/components/responses/RuleProblem" }
+        }
+      }
+    },
+    "/api/v1/finance/spend-requests/{id}/answer": {
+      "post": {
+        "summary": "The partner agrees or asks to talk it over",
+        "operationId": "answerSpendRequest",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SpendAnswer" } } } },
+        "responses": {
+          "200": { "description": "Answered", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SpendRequest" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/RuleProblem" },
+          "404": { "$ref": "#/components/responses/RuleProblem" },
+          "409": { "$ref": "#/components/responses/RuleProblem" }
+        }
+      }
+    },
     "/api/v1/finance/transactions": {
       "get": {
         "summary": "Transactions of the joint account, newest first",
@@ -737,8 +796,118 @@
           "cycle": { "$ref": "#/components/schemas/Cycle" },
           "balanceHistory": { "type": "array", "items": { "$ref": "#/components/schemas/BalancePoint" } },
           "upcoming": { "type": "array", "items": { "$ref": "#/components/schemas/Upcoming" } },
-          "recent": { "type": "array", "items": { "$ref": "#/components/schemas/Transaction" } }
+          "recent": { "type": "array", "items": { "$ref": "#/components/schemas/Transaction" } },
+          "limits": { "type": "array", "description": "Categories with a monthly limit, fullest first.", "items": { "$ref": "#/components/schemas/CategoryLimit" } },
+          "uncategorizedOut": { "type": "integer", "format": "int64", "description": "Money out this cycle with no category yet, so not counted in any limit." },
+          "forecast": { "oneOf": [{ "$ref": "#/components/schemas/Forecast" }, { "type": "null" }] },
+          "spendRequestsWaiting": { "type": "integer", "description": "Spend requests the caller has yet to answer." }
         }
+      },
+      "CategoryLimit": {
+        "type": "object",
+        "required": ["name", "limit", "spent", "percent", "perDayLeft", "level"],
+        "properties": {
+          "name": { "type": "string", "description": "\"Fund: Category\"." },
+          "limit": { "type": "integer", "format": "int64" },
+          "spent": { "type": "integer", "format": "int64" },
+          "percent": { "type": "integer", "description": "Whole percent of the limit used; can be above 100." },
+          "perDayLeft": { "type": "integer", "format": "int64", "description": "Left per remaining day of the cycle, today included." },
+          "level": { "type": "string", "enum": ["ok", "warning", "over"] }
+        }
+      },
+      "Forecast": {
+        "type": "object",
+        "description": "What is left to spend until the next payday, after the debt payments due before it.",
+        "required": ["payday", "paydayName", "daysUntil", "balance", "fixedOut", "available", "safePerDay", "level"],
+        "properties": {
+          "payday": { "type": "string", "format": "date" },
+          "paydayName": { "type": "string" },
+          "daysUntil": { "type": "integer" },
+          "balance": { "type": "integer", "format": "int64" },
+          "fixedOut": { "type": "integer", "format": "int64" },
+          "available": { "type": "integer", "format": "int64" },
+          "safePerDay": { "type": "integer", "format": "int64" },
+          "pacePerDay": { "type": ["integer", "null"], "format": "int64" },
+          "balanceAtPace": { "type": ["integer", "null"], "format": "int64" },
+          "level": { "type": "string", "enum": ["ok", "tight", "short"] }
+        }
+      },
+      "MoneyMeetingNote": {
+        "type": "object",
+        "required": ["userId", "userName", "savedAtUtc", "text"],
+        "properties": {
+          "userId": { "type": "integer" },
+          "userName": { "type": "string" },
+          "savedAtUtc": { "type": "string", "format": "date-time" },
+          "text": { "type": "string" }
+        }
+      },
+      "MoneyMeeting": {
+        "type": "object",
+        "required": ["cycleStart", "cycleEnd", "moneyIn", "moneyOut", "net", "unrecordedOut", "uncategorizedOut", "limits"],
+        "properties": {
+          "cycleStart": { "type": "string", "format": "date" },
+          "cycleEnd": { "type": "string", "format": "date" },
+          "moneyIn": { "type": "integer", "format": "int64" },
+          "moneyOut": { "type": "integer", "format": "int64" },
+          "net": { "type": "integer", "format": "int64" },
+          "unrecordedOut": { "type": "integer", "format": "int64" },
+          "uncategorizedOut": { "type": "integer", "format": "int64" },
+          "limits": { "type": "array", "items": { "$ref": "#/components/schemas/CategoryLimit" } },
+          "notes": { "oneOf": [{ "$ref": "#/components/schemas/MoneyMeetingNote" }, { "type": "null" }] }
+        }
+      },
+      "MoneyMeetingNoteInput": {
+        "type": "object",
+        "required": ["text"],
+        "properties": { "text": { "type": "string", "maxLength": 2000 } }
+      },
+      "SpendFund": {
+        "type": "object",
+        "required": ["key", "name"],
+        "properties": { "key": { "type": "string" }, "name": { "type": "string" } }
+      },
+      "SpendRequest": {
+        "type": "object",
+        "required": ["id", "requesterUserId", "requesterName", "amount", "purpose", "fundKey", "fundName", "createdAtUtc", "status", "answeredByName", "canAnswer"],
+        "properties": {
+          "id": { "type": "string" },
+          "requesterUserId": { "type": "integer" },
+          "requesterName": { "type": "string" },
+          "amount": { "type": "integer", "format": "int64" },
+          "purpose": { "type": "string" },
+          "fundKey": { "type": "string" },
+          "fundName": { "type": "string" },
+          "createdAtUtc": { "type": "string", "format": "date-time" },
+          "status": { "type": "string", "enum": ["pending", "approved", "declined"] },
+          "answeredByUserId": { "type": ["integer", "null"] },
+          "answeredByName": { "type": "string" },
+          "answeredAtUtc": { "type": ["string", "null"], "format": "date-time" },
+          "canAnswer": { "type": "boolean", "description": "True when the caller is the partner and the request is still pending." }
+        }
+      },
+      "SpendRequestList": {
+        "type": "object",
+        "required": ["approvalThreshold", "funds", "requests"],
+        "properties": {
+          "approvalThreshold": { "type": "integer", "format": "int64" },
+          "funds": { "type": "array", "description": "Funds a request may draw from (never personal funds).", "items": { "$ref": "#/components/schemas/SpendFund" } },
+          "requests": { "type": "array", "description": "Newest first.", "items": { "$ref": "#/components/schemas/SpendRequest" } }
+        }
+      },
+      "SpendRequestInput": {
+        "type": "object",
+        "required": ["amount", "purpose", "fundKey"],
+        "properties": {
+          "amount": { "type": "integer", "format": "int64", "minimum": 1 },
+          "purpose": { "type": "string", "maxLength": 200 },
+          "fundKey": { "type": "string" }
+        }
+      },
+      "SpendAnswer": {
+        "type": "object",
+        "required": ["approve"],
+        "properties": { "approve": { "type": "boolean" } }
       },
       "TransactionPage": {
         "type": "object",

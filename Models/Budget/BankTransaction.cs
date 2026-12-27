@@ -161,5 +161,49 @@ namespace CarCareTracker.Models
         public long? ProjectedOut { get; set; }
         public List<BalancePoint> BalanceHistory { get; set; } = new List<BalancePoint>();
         public List<UpcomingMoney> Upcoming { get; set; } = new List<UpcomingMoney>();
+        /// <summary>Categories with a monthly limit and what was spent this cycle, fullest first.</summary>
+        public List<CategoryLimitStatus> Limits { get; set; } = new List<CategoryLimitStatus>();
+        /// <summary>Money out this cycle that has no category yet, so it is not counted against any limit.</summary>
+        public long UncategorizedOut { get; set; }
+        /// <summary>Money until the next payday; null when the balance, a payday or the budget is missing.</summary>
+        public CashForecast? Forecast { get; set; }
+        /// <summary>Requests to spend that the signed-in user has yet to answer.</summary>
+        public int SpendRequestsWaiting { get; set; }
+    }
+    /// <summary>What the joint account can spend until the next payday, after the fixed payments due before it.</summary>
+    public class CashForecast
+    {
+        public DateOnly Payday { get; set; }
+        public string PaydayName { get; set; } = string.Empty;
+        /// <summary>Whole days from today until the payday; today counts, the payday itself does not.</summary>
+        public int DaysUntil { get; set; }
+        public long Balance { get; set; }
+        /// <summary>Debt payments that fall due before the payday.</summary>
+        public long FixedOut { get; set; }
+        public List<UpcomingMoney> FixedItems { get; set; } = new List<UpcomingMoney>();
+        /// <summary>Balance minus fixed payments; negative means the money will not last.</summary>
+        public long Available { get; set; }
+        /// <summary>What can be spent each day until the payday; 0 when nothing is left.</summary>
+        public long SafePerDay { get; set; }
+        /// <summary>Average spending per day so far this cycle; null in the first days.</summary>
+        public long? PacePerDay { get; set; }
+        /// <summary>Balance on the payday if spending keeps this pace; null without a pace.</summary>
+        public long? BalanceAtPace { get; set; }
+        /// <summary>"ok", "tight" (the pace would run out) or "short" (fixed payments alone do not fit).</summary>
+        public string Level { get; set; } = "ok";
+    }
+    /// <summary>Where a category stands against its monthly limit in the current budget cycle.</summary>
+    public class CategoryLimitStatus
+    {
+        /// <summary>"Fund: Category".</summary>
+        public string Name { get; set; } = string.Empty;
+        public long Limit { get; set; }
+        public long Spent { get; set; }
+        /// <summary>Whole percent of the limit used; can be above 100.</summary>
+        public int Percent { get; set; }
+        /// <summary>What is left per remaining day of the cycle, today included; 0 when the limit is used up.</summary>
+        public long PerDayLeft { get; set; }
+        /// <summary>"ok" below 80%, "warning" from 80%, "over" from 100%.</summary>
+        public string Level { get; set; } = "ok";
     }
 }

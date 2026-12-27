@@ -15,7 +15,13 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import SoithoAuthError, SoithoClient, SoithoError
-from .const import DOMAIN, EVENT_ASSIGNED, EVENT_REMINDER, UPDATE_INTERVAL
+from .const import (
+    DOMAIN,
+    EVENT_ASSIGNED,
+    EVENT_REMINDER,
+    EVENT_SPEND_REQUEST,
+    UPDATE_INTERVAL,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -51,6 +57,8 @@ class SoithoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._sent: dict[str, str] = {}
         # Task id (as text, for the store) to the members it was announced to.
         self._known: dict[str, list[int]] = {}
+        # Spend request ids already announced.
+        self._spend: list[str] = []
         self._first_run = True
         self._cancel_timer: CALLBACK_TYPE | None = None
 
@@ -58,6 +66,7 @@ class SoithoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if stored := await self._store.async_load():
             self._sent = stored["sent"]
             self._known = stored["known"]
+            self._spend = stored.get("spend", [])
             self._first_run = False
 
     async def _async_update_data(self) -> dict[str, Any]:
@@ -68,6 +77,7 @@ class SoithoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except SoithoError as err:
             raise UpdateFailed(str(err)) from err
         self._announce_assigned(data)
+        self._announce_spend_requests(data)
         self._announce_reminders(data)
         self._first_run = False
         return data
@@ -82,7 +92,7 @@ class SoithoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @callback
     def _save(self) -> None:
         self._store.async_delay_save(
-            lambda: {"sent": self._sent, "known": self._known}, 1
+            lambda: {"sent": self._sent, "known": self._known, "spend": self._spend}, 1
         )
 
     def _names(self, data: dict[str, Any], ids: list[int]) -> list[str]:
@@ -123,6 +133,29 @@ class SoithoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._known = {k: v for k, v in self._known.items() if k in open_ids}
         if changed or self._first_run:
             self._save()
+
+    def _announce_spend_requests(self, data: dict[str, Any]) -> None:
+        """Tell the partner, once, about a request to spend shared money."""
+        requests = data.get("spendRequests", [])
+        new = [r for r in requests if r["id"] not in self._spend]
+        if not new:
+            return
+        self._spend = [*self._spend, *(r["id"] for r in new)][-MAX_KNOWN:]
+        self._save()
+        if self._first_run:
+            return
+        for request in new:
+            self.hass.bus.async_fire(
+                EVENT_SPEND_REQUEST,
+                {
+                    "id": request["id"],
+                    "requester": request["requester"],
+                    "amount": request["amount"],
+                    "purpose": request["purpose"],
+                    "fund": request["fund"],
+                    "members": self._names(data, request["waitingIds"]),
+                },
+            )
 
     @callback
     def _announce_reminders(

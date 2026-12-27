@@ -448,6 +448,20 @@
           }
         }
       },
+      "HaSpendRequest": {
+        "type": "object",
+        "required": ["id", "requesterId", "requester", "amount", "purpose", "fund", "createdAtUtc", "waitingIds"],
+        "properties": {
+          "id": { "type": "string" },
+          "requesterId": { "type": "integer" },
+          "requester": { "type": "string" },
+          "amount": { "type": "integer", "format": "int64" },
+          "purpose": { "type": "string" },
+          "fund": { "type": "string" },
+          "createdAtUtc": { "type": "string", "format": "date-time" },
+          "waitingIds": { "type": "array", "description": "Members who have to answer: everybody but the requester.", "items": { "type": "integer" } }
+        }
+      },
       "HaTasks": {
         "type": "object",
         "required": [
@@ -500,6 +514,11 @@
             "items": {
               "$ref": "#/components/schemas/HaTaskReminder"
             }
+          },
+          "spendRequests": {
+            "type": "array",
+            "description": "Requests to spend from a shared fund that wait for the partner's answer. Home Assistant tells the partner once.",
+            "items": { "$ref": "#/components/schemas/HaSpendRequest" }
           }
         }
       },

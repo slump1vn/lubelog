@@ -12,6 +12,9 @@ EVENT_REMINDER = "soitho_task_reminder"
 # Fired when somebody gives a task to another member.
 EVENT_ASSIGNED = "soitho_task_assigned"
 
+# Fired once when somebody asks the other to agree to a shared expense.
+EVENT_SPEND_REQUEST = "soitho_spend_request"
+
 SERVICE_COMPLETE_TASK = "complete_task"
 ATTR_UID = "uid"
 
