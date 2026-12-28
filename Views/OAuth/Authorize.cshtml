@@ -17,7 +17,15 @@
         else
         {
             <h5 class="mb-3">@T("Allow app sign-in")</h5>
-            <p>@string.Format(T("{0} wants to sign in to your account {1}. It will see the same family finance data you see here."), Model.ClientName, Model.UserName)</p>
+            @if (Model.TasksOnly)
+            {
+                <p>@string.Format(T("{0} wants to connect to your account {1}. It can read, add, change, finish and delete the shared tasks. It cannot see money, health or vehicles."), Model.ClientName, Model.UserName)</p>
+                <p class="small">@T("You will be sent back to"): <strong>@(new Uri(Model.RedirectUri).Host)</strong></p>
+            }
+            else
+            {
+                <p>@string.Format(T("{0} wants to sign in to your account {1}. It will see the same family finance data you see here."), Model.ClientName, Model.UserName)</p>
+            }
             <p class="small text-muted">@T("The app never sees your password. You can sign it out at any time under Signed-in devices.")</p>
             <form method="post" action="/oauth/authorize">
                 @Html.AntiForgeryToken()

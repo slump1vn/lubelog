@@ -46,7 +46,7 @@ TOKEN_FIELD="$(python3 -c 'import re,sys; print(re.search(r"name=\"__RequestVeri
 LOCATION="$(curl -s -b "$WEB" -c "$WEB" -o /dev/null -D - -X POST "$BASE/oauth/authorize" \
   --data-urlencode "__RequestVerificationToken=$TOKEN_FIELD" --data-urlencode "client_id=$CLIENT" --data-urlencode "redirect_uri=$REDIRECT" \
   --data-urlencode "state=xyz" --data-urlencode "code_challenge=$CHALLENGE" --data-urlencode "decision=allow" | location)"
-case "$LOCATION" in "$REDIRECT?code="*"&state=xyz") ;; *) fail "consent redirect: $LOCATION" ;; esac
+case "$LOCATION" in "$REDIRECT?code="*"&state=xyz&iss="*) ;; *) fail "consent redirect: $LOCATION" ;; esac
 CODE="$(python3 -c 'import sys,urllib.parse; print(urllib.parse.parse_qs(urllib.parse.urlsplit(sys.argv[1]).query)["code"][0])' "$LOCATION")"
 [ "$(status -X POST "$BASE/oauth/token" -d grant_type=authorization_code -d client_id=$CLIENT --data-urlencode "redirect_uri=$REDIRECT" --data-urlencode "code=$CODE" --data-urlencode "code_verifier=${VERIFIER}x")" = 400 ] || fail "wrong verifier accepted"
 pass "consent needs login and antiforgery; a wrong PKCE verifier is refused"
@@ -95,6 +95,42 @@ for i in 1 2; do [ "$(status -X POST -H "Authorization: Bearer $HA2" -H "$JSON" 
 [ "$(status -X POST -H "Authorization: Bearer $HA2" -H "$JSON" -d "$TASK" "$BASE/api/v1/tasks")" = 401 ] || fail "a Home Assistant code added a task"
 [ "$(status -X DELETE -H "$AUTH" "$BASE/api/v1/tasks/$ID")" = 204 ] || fail "delete task"
 pass "shared tasks for the app and Home Assistant"
+
+# 5c. A bot code reaches the shared tasks, through REST and MCP, and nothing else.
+BOT="Authorization: Bearer $(curl -sf -b "$WEB" -X POST "$BASE/Home/CreateBotToken" --data-urlencode "name=Smoke bot" | json 'd["message"]')"
+[ "$(status -b "$WEB" -X POST "$BASE/mcp" -H "$JSON" -d '{}')" = 403 ] || fail "a cookie opened MCP"
+curl -s -o /dev/null -D - -X POST "$BASE/mcp" -H "$JSON" -d '{}' | tr -d '\r' > "$WORK/mcp401.txt"
+grep -q ' 401' "$WORK/mcp401.txt" || fail "MCP without a token must be 401"
+grep -i '^www-authenticate:' "$WORK/mcp401.txt" | grep -q "resource_metadata=\"$BASE/.well-known/oauth-protected-resource/mcp\"" || fail "MCP must say where to sign in"
+[ "$(curl -sf "$BASE/.well-known/oauth-protected-resource/mcp" | json 'd["resource"]')" = "$BASE/mcp" ] || fail "protected resource metadata"
+[ "$(status -X POST "$BASE/mcp" -H "$AUTH" -H "$JSON" -d '{}')" = 401 ] || fail "an app token opened MCP"
+for path in me me/sessions finance/dashboard finance/budget health ha/tasks; do [ "$(status -H "$BOT" "$BASE/api/v1/$path")" = 401 ] || fail "a bot code opened $path"; done
+[ "$(status -X PUT "$BASE/api/v1/tasks/settings" -H "$BOT" -H "$JSON" -d '{"reminderChannel":"ha"}')" = 401 ] || fail "a bot code changed settings"
+[ "$(status -H "$BOT" "$BASE/Home/GetUserSessionsModal")" != 200 ] || fail "a bot code opened a web page"
+BOTID="$(curl -sf -X POST "$BASE/api/v1/tasks" -H "$BOT" -H "$JSON" -d "$TASK" | json 'd["id"]')" || fail "bot adds a task"
+curl -sf -H "$BOT" "$BASE/api/v1/tasks/$BOTID" | json 'd["createdBy"]' | grep -q "$USER_NAME · Smoke bot" || fail "the history must name the bot"
+python3 "$(dirname "$0")/smoke-mcp.py" "$BASE" "$BOT" "$USER_NAME" "$BOTID" || fail "MCP tools"
+[ "$(status -X POST "$BASE/mcp" -H "$BOT" -H "Origin: https://example.com" -H "$JSON" -d '{}')" = 403 ] || fail "another website called MCP"
+pass "a bot code works on the shared tasks only"
+
+# 5d. Claude signs in through OAuth; its token opens MCP and nothing else.
+CB='https://claude.ai/api/mcp/auth_callback'
+claude_url() { echo "$BASE/oauth/authorize?response_type=code&client_id=soitho-claude&redirect_uri=$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=""))' "$1")&state=abc&scope=tasks&code_challenge=$CHALLENGE&code_challenge_method=S256&resource=$2"; }
+[ -z "$(curl -s -b "$WEB" -o /dev/null -D - "$(claude_url https://example.com/cb "$BASE/mcp")" | location)" ] || fail "redirect to an unknown address"
+curl -s -b "$WEB" -o /dev/null -D - "$(claude_url "$CB" https://example.com/mcp)" | location | grep -q 'error=invalid_target' || fail "a token for another resource"
+curl -s -b "$WEB" -c "$WEB" "$(claude_url "$CB" "$BASE/mcp")" -o "$WORK/consent.html"
+grep -q 'claude\.ai</strong>' "$WORK/consent.html" || fail "consent must show where it goes back to"
+TOKEN_FIELD="$(python3 -c 'import re,sys; print(re.search(r"name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"", open(sys.argv[1]).read()).group(1))' "$WORK/consent.html")"
+LOCATION="$(curl -s -b "$WEB" -c "$WEB" -o /dev/null -D - -X POST "$BASE/oauth/authorize" --data-urlencode "__RequestVerificationToken=$TOKEN_FIELD" \
+  -d client_id=soitho-claude --data-urlencode "redirect_uri=$CB" -d state=abc --data-urlencode "code_challenge=$CHALLENGE" -d decision=allow | location)"
+CODE="$(python3 -c 'import sys,urllib.parse; print(urllib.parse.parse_qs(urllib.parse.urlsplit(sys.argv[1]).query)["code"][0])' "$LOCATION")"
+curl -sf -X POST "$BASE/oauth/token" -d grant_type=authorization_code -d client_id=soitho-claude --data-urlencode "redirect_uri=$CB" --data-urlencode "resource=$BASE/mcp" \
+  --data-urlencode "code=$CODE" --data-urlencode "code_verifier=$VERIFIER" -o "$WORK/claude.json" || fail "Claude code exchange"
+CLAUDE="Authorization: Bearer $(json 'd["access_token"]' < "$WORK/claude.json")"
+for path in me tasks finance/dashboard; do [ "$(status -H "$CLAUDE" "$BASE/api/v1/$path")" = 401 ] || fail "Claude opened $path"; done
+python3 "$(dirname "$0")/smoke-mcp.py" "$BASE" "$CLAUDE" "$USER_NAME" "$BOTID" || fail "MCP tools for Claude"
+[ "$(status -X DELETE -H "$BOT" "$BASE/api/v1/tasks/$BOTID")" = 204 ] || fail "bot deletes its task"
+pass "Claude signs in and reaches the shared tasks only"
 
 # 6. Refresh rotates; the old refresh token coming back ends the app session.
 curl -sf -X POST "$BASE/oauth/token" -d grant_type=refresh_token -d client_id=$CLIENT --data-urlencode "refresh_token=$REFRESH1" -o "$WORK/token2.json" || fail "refresh"

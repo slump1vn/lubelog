@@ -77,6 +77,10 @@ namespace CarCareTracker.Middleware
                     {
                         return AuthenticateIntegration(bearer);
                     }
+                    if (bearer.StartsWith(SessionRules.BotPrefix, StringComparison.Ordinal))
+                    {
+                        return AuthenticateBot(bearer);
+                    }
                     return AuthenticateBearer(bearer);
                 }
                 else if (!string.IsNullOrWhiteSpace(request_header))
@@ -242,11 +246,43 @@ namespace CarCareTracker.Middleware
             });
             return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(appIdentity), Scheme.Name));
         }
+        private AuthenticateResult AuthenticateBot(string token)
+        {
+            var context = _httpContext.HttpContext;
+            //checked before the token is looked up, so elsewhere even a genuine one gives nothing away.
+            if (context == null || !SessionRules.BotMayCall(context.Request.Method, context.Request.Path))
+            {
+                return AuthenticateResult.Fail("This token only works on the shared tasks.");
+            }
+            var session = _sessionLogic.GetActiveBotSession(token, context);
+            if (session == null || !_loginLogic.CheckIfUserIsValid(session.UserId))
+            {
+                return AuthenticateResult.Fail("Invalid or expired token.");
+            }
+            return BotTicket(session, session.DeviceName);
+        }
+        /// <summary>
+        /// A bot acts for the person who connected it, but without their roles. Its name goes into the history of the
+        /// tasks, so that both spouses see what was done by a bot.
+        /// </summary>
+        private AuthenticateResult BotTicket(UserSession session, string botName)
+        {
+            var appIdentity = new ClaimsIdentity("Custom");
+            appIdentity.AddClaims(new List<Claim>
+            {
+                new(ClaimTypes.Name, $"{session.UserName} · {botName}"),
+                new(ClaimTypes.NameIdentifier, session.UserId.ToString()),
+                new(ClaimTypes.Role, LoginSecurity.BotRole),
+                new(LoginSecurity.SessionClaim, session.Id.ToString())
+            });
+            return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(appIdentity), Scheme.Name));
+        }
         private AuthenticateResult AuthenticateBearer(string accessToken)
         {
             var context = _httpContext.HttpContext;
+            var onMcp = context != null && SessionRules.IsMcp(context.Request.Path);
             //access tokens are only for the API, never for the web pages.
-            if (context == null || !context.Request.Path.StartsWithSegments("/api"))
+            if (context == null || !(onMcp || context.Request.Path.StartsWithSegments("/api")))
             {
                 return AuthenticateResult.Fail("Access tokens only work on the API.");
             }
@@ -259,6 +295,16 @@ namespace CarCareTracker.Middleware
             if (session == null || !_loginLogic.CheckIfUserIsValid(session.UserId))
             {
                 return AuthenticateResult.Fail("Session ended.");
+            }
+            //an assistant's token is for /mcp and an app's token is for /api: neither works in the other place.
+            var client = OAuthRules.FindClient(session.ClientId);
+            if (onMcp != (client?.TasksOnly == true))
+            {
+                return AuthenticateResult.Fail("This access token is for another resource.");
+            }
+            if (onMcp)
+            {
+                return BotTicket(session, client!.Name);
             }
             var appIdentity = new ClaimsIdentity("Custom");
             var userIdentity = new List<Claim>
@@ -287,6 +333,14 @@ namespace CarCareTracker.Middleware
         }
         protected override Task HandleChallengeAsync(AuthenticationProperties properties)
         {
+            if (SessionRules.IsMcp(Request.Path))
+            {
+                //tells the assistant where to sign in (RFC 9728 section 5.1).
+                var error = Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? "error=\"invalid_token\", " : string.Empty;
+                Response.StatusCode = 401;
+                Response.Headers.Append("WWW-Authenticate", $"Bearer {error}resource_metadata=\"{Request.Scheme}://{Request.Host}/.well-known/oauth-protected-resource{OAuthRules.McpPath}\", scope=\"{OAuthRules.TasksScope}\"");
+                return Task.CompletedTask;
+            }
             if (IsApiRequest())
             {
                 Response.StatusCode = 401;
@@ -312,7 +366,7 @@ namespace CarCareTracker.Middleware
         }
         protected override Task HandleForbiddenAsync(AuthenticationProperties properties)
         {
-            if (IsApiRequest())
+            if (IsApiRequest() || SessionRules.IsMcp(Request.Path))
             {
                 Response.StatusCode = 403;
                 return Task.CompletedTask;

@@ -784,6 +784,17 @@ function createHomeAssistantToken() {
         }
     });
 }
+function createBotToken() {
+    $.post('/Home/CreateBotToken', { name: $('#botTokenName').val() }, function (data) {
+        if (data.success) {
+            $('#botToken').val(data.message);
+            $('#botTokenResult').removeClass('d-none');
+            $('#botToken').trigger('focus').trigger('select');
+        } else {
+            errorToast(data.message || genericErrorMessage());
+        }
+    });
+}
 function endOtherUserSessions() {
     $.post('/Home/EndOtherUserSessions', function (data) {
         if (data.success) {

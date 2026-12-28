@@ -18,6 +18,8 @@ namespace CarCareTracker.Helper
         /// <summary>Policy on the app's token endpoint: an app refreshes about every 15 minutes, so this is looser.</summary>
         public const string TokenRateLimitPolicy = "oauth-token";
         public const int TokenRequestsPerWindow = 30;
+        /// <summary>Role of a bot token and of an assistant's access token: the shared to-do list only.</summary>
+        public const string BotRole = "BotAuth";
 
         /// <summary>
         /// Options for the login cookie: never readable from JavaScript, only sent over HTTPS when the

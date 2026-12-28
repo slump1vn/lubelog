@@ -18,10 +18,18 @@ namespace CarCareTracker.Logic
         /// <summary>The Flutter app on Android, package vn.digifusion.soitho. Same kind of private-use scheme redirect.</summary>
         public const string AndroidClientId = "soitho-android";
         public const string AndroidRedirectUri = "vn.digifusion.soitho:/oauth/callback";
+        /// <summary>Claude (web, desktop, mobile) as a custom connector. The person types this id when adding the connector.</summary>
+        public const string ClaudeClientId = "soitho-claude";
+        public const string ClaudeRedirectUri = "https://claude.ai/api/mcp/auth_callback";
+        /// <summary>The MCP endpoint, also the path of its resource identifier (RFC 8707, RFC 9728).</summary>
+        public const string McpPath = "/mcp";
+        /// <summary>The only scope of an assistant: the shared to-do list.</summary>
+        public const string TasksScope = "tasks";
         public static readonly IReadOnlyList<OAuthClient> Clients = new List<OAuthClient>
         {
             new() { ClientId = IosClientId, Name = "Sói & Thỏ cho iPhone", RedirectUris = { IosRedirectUri } },
-            new() { ClientId = AndroidClientId, Name = "Sói & Thỏ cho Android", RedirectUris = { AndroidRedirectUri } }
+            new() { ClientId = AndroidClientId, Name = "Sói & Thỏ cho Android", RedirectUris = { AndroidRedirectUri } },
+            new() { ClientId = ClaudeClientId, Name = "Claude", RedirectUris = { ClaudeRedirectUri }, TasksOnly = true }
         };
 
         public static OAuthClient? FindClient(string? clientId)
@@ -32,6 +40,15 @@ namespace CarCareTracker.Logic
         public static bool IsRegisteredRedirect(OAuthClient client, string? redirectUri)
         {
             return !string.IsNullOrEmpty(redirectUri) && client.RedirectUris.Contains(redirectUri, StringComparer.Ordinal);
+        }
+        /// <summary>
+        /// RFC 8707: a token is only given for the resource it will be used on. Leaving the parameter out is fine,
+        /// since each client has one fixed audience anyway; naming another resource is not.
+        /// </summary>
+        public static bool IsAllowedResource(OAuthClient client, string? resource, string issuer)
+        {
+            return string.IsNullOrEmpty(resource)
+                || (client.TasksOnly && string.Equals(resource.TrimEnd('/'), issuer + McpPath, StringComparison.OrdinalIgnoreCase));
         }
         /// <summary>A code_verifier or S256 challenge: 43 to 128 characters of A-Z a-z 0-9 - . _ ~ (RFC 7636 section 4.1).</summary>
         public static bool IsWellFormedPkceValue(string? value)

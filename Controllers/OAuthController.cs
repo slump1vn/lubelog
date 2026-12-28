@@ -27,6 +27,7 @@ namespace CarCareTracker.Controllers
             _config = config;
             _translator = translator;
         }
+        private string Issuer => $"{Request.Scheme}://{Request.Host}";
         private string T(string text) => _translator.Translate(_config.GetServerLanguage(), text);
 
         [HttpGet("/oauth/authorize")]
@@ -37,7 +38,8 @@ namespace CarCareTracker.Controllers
             [FromQuery(Name = "redirect_uri")] string? redirectUri,
             [FromQuery(Name = "state")] string? state,
             [FromQuery(Name = "code_challenge")] string? codeChallenge,
-            [FromQuery(Name = "code_challenge_method")] string? codeChallengeMethod)
+            [FromQuery(Name = "code_challenge_method")] string? codeChallengeMethod,
+            [FromQuery(Name = "resource")] string? resource = null)
         {
             //an unknown client or redirect gets an error page here, never a redirect (RFC 6749 section 4.1.2.1).
             var client = OAuthRules.FindClient(clientId);
@@ -48,6 +50,10 @@ namespace CarCareTracker.Controllers
             if (responseType != "code")
             {
                 return RedirectWithError(redirectUri!, state, "unsupported_response_type");
+            }
+            if (!OAuthRules.IsAllowedResource(client, resource, Issuer))
+            {
+                return RedirectWithError(redirectUri!, state, "invalid_target");
             }
             if (codeChallengeMethod != "S256" || !OAuthRules.IsWellFormedPkceValue(codeChallenge))
             {
@@ -62,6 +68,7 @@ namespace CarCareTracker.Controllers
             return View("Authorize", new OAuthConsentViewModel
             {
                 ClientName = client.Name,
+                TasksOnly = client.TasksOnly,
                 UserName = User.Identity?.Name ?? string.Empty,
                 ClientId = client.ClientId,
                 RedirectUri = redirectUri!,
@@ -108,7 +115,7 @@ namespace CarCareTracker.Controllers
                     IsRootUser = User.IsInRole(nameof(UserData.IsRootUser))
                 }
             });
-            return Redirect(OAuthRules.BuildRedirect(redirectUri!, new Dictionary<string, string> { { "code", code }, { "state", state ?? string.Empty } }));
+            return Redirect(OAuthRules.BuildRedirect(redirectUri!, new Dictionary<string, string> { { "code", code }, { "state", state ?? string.Empty }, { "iss", Issuer } }));
         }
 
         [HttpPost("/oauth/token")]
@@ -122,9 +129,13 @@ namespace CarCareTracker.Controllers
             [FromForm(Name = "redirect_uri")] string? redirectUri,
             [FromForm(Name = "code_verifier")] string? codeVerifier,
             [FromForm(Name = "refresh_token")] string? refreshToken,
-            [FromForm(Name = "device_name")] string? deviceName)
+            [FromForm(Name = "device_name")] string? deviceName,
+            [FromForm(Name = "resource")] string? resource = null)
         {
-            var result = grantType switch
+            var client = OAuthRules.FindClient(clientId);
+            var result = client != null && !OAuthRules.IsAllowedResource(client, resource, Issuer)
+                ? OAuthTokenResponse.Fail("invalid_target", "This client cannot get a token for that resource.")
+                : grantType switch
             {
                 "authorization_code" => _oauthLogic.ExchangeCode(code, clientId, redirectUri, codeVerifier, deviceName, HttpContext),
                 "refresh_token" => _oauthLogic.Refresh(refreshToken, clientId, HttpContext),
@@ -153,7 +164,7 @@ namespace CarCareTracker.Controllers
         [AllowAnonymous]
         public IActionResult Metadata()
         {
-            var issuer = $"{Request.Scheme}://{Request.Host}";
+            var issuer = Issuer;
             return Json(new Dictionary<string, object>
             {
                 ["issuer"] = issuer,
@@ -164,7 +175,23 @@ namespace CarCareTracker.Controllers
                 ["grant_types_supported"] = new[] { "authorization_code", "refresh_token" },
                 ["code_challenge_methods_supported"] = new[] { "S256" },
                 ["token_endpoint_auth_methods_supported"] = new[] { "none" },
-                ["revocation_endpoint_auth_methods_supported"] = new[] { "none" }
+                ["revocation_endpoint_auth_methods_supported"] = new[] { "none" },
+                ["authorization_response_iss_parameter_supported"] = true
+            });
+        }
+
+        /// <summary>Says where to sign in for the MCP endpoint (RFC 9728).</summary>
+        [HttpGet("/.well-known/oauth-protected-resource")]
+        [HttpGet("/.well-known/oauth-protected-resource/mcp")]
+        [AllowAnonymous]
+        public IActionResult ProtectedResource()
+        {
+            return Json(new Dictionary<string, object>
+            {
+                ["resource"] = Issuer + OAuthRules.McpPath,
+                ["authorization_servers"] = new[] { Issuer },
+                ["scopes_supported"] = new[] { OAuthRules.TasksScope },
+                ["bearer_methods_supported"] = new[] { "header" }
             });
         }
 
@@ -179,7 +206,8 @@ namespace CarCareTracker.Controllers
             {
                 { "error", error },
                 { "error_description", description ?? string.Empty },
-                { "state", state ?? string.Empty }
+                { "state", state ?? string.Empty },
+                { "iss", Issuer }
             }));
         }
     }
