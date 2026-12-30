@@ -276,15 +276,85 @@ function openFinanceDetail(name) {
     showBudgetTimes("#financeDetailBody", { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     bootstrap.Modal.getOrCreateInstance(document.getElementById('financeDetailModal')).show();
 }
+function openFinanceWidget(widget) {
+    if ($(widget).data('meeting')) {
+        openMoneyMeeting();
+    } else if ($(widget).data('spend')) {
+        openSpendRequests();
+    } else {
+        openFinanceDetail($(widget).data('detail'));
+    }
+}
 $(document).on('click', '.finance-widget', function () {
-    openFinanceDetail($(this).data('detail'));
+    openFinanceWidget(this);
 });
 $(document).on('keydown', '.finance-widget', function (e) {
     if ((e.key === 'Enter' || e.key === ' ') && e.target === this) {
         e.preventDefault();
-        openFinanceDetail($(this).data('detail'));
+        openFinanceWidget(this);
     }
 });
+// Monthly money meeting: last cycle's summary and the couple's notes, in the same dialog.
+function openMoneyMeeting() {
+    $.get('/Budget/MoneyMeeting', function (data) {
+        if (!data) { return; }
+        $("#financeDetailTitle").text($("#financeDashboard .finance-widget[data-meeting]").data('title') || '');
+        $("#financeDetailBody").html(data);
+        showBudgetTimes("#financeDetailBody", { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('financeDetailModal')).show();
+    });
+}
+// Ask the partner before an unplanned shared expense.
+function openSpendRequests() {
+    $.get('/Budget/SpendRequests', function (data) {
+        if (!data) { return; }
+        $("#financeDetailTitle").text($("#financeDashboard .finance-widget[data-spend]").data('title') || '');
+        $("#financeDetailBody").html(data);
+        showBudgetTimes("#financeDetailBody", { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('financeDetailModal')).show();
+    });
+}
+function askToSpend() {
+    $.ajax({
+        url: '/Budget/AskToSpend',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ amount: parseInt($("#spendAmount").val(), 10) || 0, fundKey: $("#spendFund").val(), purpose: $("#spendPurpose").val() }),
+        success: function (result) {
+            if (result.success) { successToast(result.message); openSpendRequests(); } else { errorToast(result.message); }
+        },
+        error: function () { errorToast(genericErrorMessage()); }
+    });
+}
+function answerSpendRequest(id, approve) {
+    $.ajax({
+        url: '/Budget/AnswerSpendRequest',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ id: id, approve: approve }),
+        success: function (result) {
+            if (result.success) { successToast(result.message); openSpendRequests(); loadFinanceDashboard(); } else { errorToast(result.message); }
+        },
+        error: function () { errorToast(genericErrorMessage()); }
+    });
+}
+function saveMoneyMeetingNotes() {
+    $.ajax({
+        url: '/Budget/SaveMoneyMeetingNotes',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ text: $("#moneyMeetingNotes").val() }),
+        success: function (result) {
+            if (result.success) {
+                successToast(result.message);
+                openMoneyMeeting();
+            } else {
+                errorToast(result.message);
+            }
+        },
+        error: function () { errorToast(genericErrorMessage()); }
+    });
+}
 $(document).on('click', '#financeDetailBody [data-detail-link="settings"]', function (e) {
     e.preventDefault();
     closeFinanceDetail();

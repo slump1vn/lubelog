@@ -29,9 +29,11 @@ namespace CarCareTracker.Controllers
         private readonly IReminderHelper _reminderHelper;
         private readonly IUserLogic _userLogic;
         private readonly ITaskLogic _taskLogic;
+        private readonly ISpendRequestLogic _spendRequestLogic;
         public HomeAssistantApiController(IBudgetLogic budgetLogic, ISepayLogic sepayLogic, IBankTransactionDataAccess transactionData,
-            IVehicleDataAccess vehicleData, IReminderRecordDataAccess reminderData, IVehicleLogic vehicleLogic, IReminderHelper reminderHelper, IUserLogic userLogic, ITaskLogic taskLogic)
+            IVehicleDataAccess vehicleData, IReminderRecordDataAccess reminderData, IVehicleLogic vehicleLogic, IReminderHelper reminderHelper, IUserLogic userLogic, ITaskLogic taskLogic, ISpendRequestLogic spendRequestLogic)
         {
+            _spendRequestLogic = spendRequestLogic;
             _budgetLogic = budgetLogic;
             _sepayLogic = sepayLogic;
             _transactionData = transactionData;
@@ -99,6 +101,7 @@ namespace CarCareTracker.Controllers
         {
             var tasks = _taskLogic.GetForHomeAssistant(UserId);
             tasks.CanComplete = User.IsInRole("IntegrationTasks");
+            tasks.SpendRequests = _spendRequestLogic.GetPendingForHomeAssistant(UserId);
             return tasks;
         }
         /// <summary>Finishes one occurrence; pressing twice counts once.</summary>

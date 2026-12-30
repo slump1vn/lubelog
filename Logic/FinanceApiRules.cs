@@ -107,9 +107,49 @@ namespace CarCareTracker.Logic
                 },
                 BalanceHistory = model.BalanceHistory.Select(x => new BalancePointDto { Date = x.Date, Balance = x.Balance }).ToList(),
                 Upcoming = model.Upcoming.Select(x => new UpcomingDto { Date = x.Date, Name = x.Name, Amount = x.Amount, Direction = Direction(x.Direction) }).ToList(),
-                Recent = account.Recent.Take(recentCount).Select(ToDto).ToList()
+                Recent = account.Recent.Take(recentCount).Select(ToDto).ToList(),
+                Limits = model.Limits.Select(ToDto).ToList(),
+                UncategorizedOut = model.UncategorizedOut,
+                Forecast = model.Forecast == null ? null : ToDto(model.Forecast),
+                SpendRequestsWaiting = model.SpendRequestsWaiting
             };
         }
+        public static CategoryLimitDto ToDto(CategoryLimitStatus x) => new CategoryLimitDto { Name = x.Name, Limit = x.Limit, Spent = x.Spent, Percent = x.Percent, PerDayLeft = x.PerDayLeft, Level = x.Level };
+        public static ForecastDto ToDto(CashForecast x) => new ForecastDto
+        {
+            Payday = x.Payday, PaydayName = x.PaydayName, DaysUntil = x.DaysUntil, Balance = x.Balance, FixedOut = x.FixedOut,
+            Available = x.Available, SafePerDay = x.SafePerDay, PacePerDay = x.PacePerDay, BalanceAtPace = x.BalanceAtPace, Level = x.Level
+        };
+        public static MoneyMeetingDto ToDto(MoneyMeetingViewModel model) => new MoneyMeetingDto
+        {
+            CycleStart = model.CycleStart, CycleEnd = model.CycleEnd, MoneyIn = model.MoneyIn, MoneyOut = model.MoneyOut, Net = model.Net,
+            UnrecordedOut = model.UnrecordedOut, UncategorizedOut = model.UncategorizedOut,
+            Limits = model.Limits.Select(ToDto).ToList(),
+            Notes = model.Notes == null ? null : new MoneyMeetingNoteDto
+            {
+                UserId = model.Notes.UserId,
+                UserName = model.UserNames.GetValueOrDefault(model.Notes.UserId, model.Notes.UserId.ToString()),
+                SavedAtUtc = DateTime.SpecifyKind(model.Notes.TimestampUtc, DateTimeKind.Utc),
+                Text = model.Notes.Text
+            }
+        };
+        public static SpendRequestDto ToDto(SpendRequest x, int callerId, IReadOnlyDictionary<int, string> names) => new SpendRequestDto
+        {
+            Id = x.Id, RequesterUserId = x.RequesterUserId, RequesterName = names.GetValueOrDefault(x.RequesterUserId, x.RequesterUserId.ToString()),
+            Amount = x.Amount, Purpose = x.Purpose, FundKey = x.FundKey, FundName = x.FundName,
+            CreatedAtUtc = DateTime.SpecifyKind(x.CreatedUtc, DateTimeKind.Utc),
+            Status = x.Status switch { SpendRequestStatus.Approved => "approved", SpendRequestStatus.Declined => "declined", _ => "pending" },
+            AnsweredByUserId = x.Status == SpendRequestStatus.Pending ? null : x.AnsweredByUserId,
+            AnsweredByName = x.Status == SpendRequestStatus.Pending ? string.Empty : names.GetValueOrDefault(x.AnsweredByUserId, x.AnsweredByUserId.ToString()),
+            AnsweredAtUtc = x.AnsweredUtc == null ? null : DateTime.SpecifyKind(x.AnsweredUtc.Value, DateTimeKind.Utc),
+            CanAnswer = SpendRequestRules.CanAnswer(x, callerId)
+        };
+        public static SpendRequestListDto ToDto(SpendRequestsViewModel model) => new SpendRequestListDto
+        {
+            ApprovalThreshold = model.ApprovalThreshold,
+            Funds = model.Funds.Select(x => new SpendFundDto { Key = x.Key, Name = x.Name }).ToList(),
+            Requests = model.Requests.Select(x => ToDto(x, model.CurrentUserId, model.UserNames)).ToList()
+        };
         /// <summary>The cursor is "ticks.id" of the last item on a page: opaque to the app, stable on the server.</summary>
         public static string? NextCursor(IReadOnlyList<BankTransaction> page, int limit)
         {

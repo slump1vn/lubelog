@@ -66,12 +66,17 @@ function bindTabEvent() {
                 loadFood();
                 break;
         }
+        //the phone menu and the top bar are two separate tab lists, so Bootstrap only hides the pane of the list that was clicked: hide every other pane here.
+        var targetPane = $(e.target).data('bsTarget');
+        if (targetPane) {
+            $(targetPane).siblings('.tab-pane').removeClass('show active');
+        }
         let shownTabModule = getAppModuleOfTab(e.target.id);
         if (isAppModule(shownTabModule) && shownTabModule != getStoredAppModule()) {
             applyAppModule(shownTabModule);
         }
-        $(`.lubelogger-tab #${e.target.id}`).addClass('active');
-        $(`.lubelogger-mobile-nav #${e.target.id}`).addClass('active');
+        if (e.target.id) { $(`.lubelogger-tab #${e.target.id}`).addClass('active'); }
+        if (e.target.id) { $(`.lubelogger-mobile-nav #${e.target.id}`).addClass('active'); }
         if (e.relatedTarget != null) {
             switch (e.relatedTarget.id) { //clear out previous tabs with grids in them to help with performance
                 case "garage-tab":
@@ -103,8 +108,8 @@ function bindTabEvent() {
                     $("#food-tab-pane").html("");
                     break;
             }
-            $(`.lubelogger-tab #${e.relatedTarget.id}`).removeClass('active');
-            $(`.lubelogger-mobile-nav #${e.relatedTarget.id}`).removeClass('active');
+            if (e.relatedTarget.id) { $(`.lubelogger-tab #${e.relatedTarget.id}`).removeClass('active'); }
+            if (e.relatedTarget.id) { $(`.lubelogger-mobile-nav #${e.relatedTarget.id}`).removeClass('active'); }
         }
         setBrowserHistory('tab', getTabNameForURL(e.target.id));
         bindTabEvents(e.target.id);

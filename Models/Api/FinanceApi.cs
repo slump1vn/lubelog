@@ -75,6 +75,108 @@ namespace CarCareTracker.Models.Api
         public List<BalancePointDto> BalanceHistory { get; set; } = new();
         public List<UpcomingDto> Upcoming { get; set; } = new();
         public List<TransactionDto> Recent { get; set; } = new();
+        /// <summary>Categories with a monthly limit and what was spent this cycle, fullest first.</summary>
+        public List<CategoryLimitDto> Limits { get; set; } = new();
+        /// <summary>Money out this cycle with no category yet, so not counted in any limit.</summary>
+        public long UncategorizedOut { get; set; }
+        /// <summary>What is left to spend until the next payday; null without a balance, budget or payday.</summary>
+        public ForecastDto? Forecast { get; set; }
+        /// <summary>Spend requests the caller has yet to answer.</summary>
+        public int SpendRequestsWaiting { get; set; }
+    }
+    public class CategoryLimitDto
+    {
+        /// <summary>"Fund: Category".</summary>
+        public string Name { get; set; } = string.Empty;
+        public long Limit { get; set; }
+        public long Spent { get; set; }
+        /// <summary>Whole percent of the limit used; can be above 100.</summary>
+        public int Percent { get; set; }
+        /// <summary>What is left per remaining day of the cycle, today included.</summary>
+        public long PerDayLeft { get; set; }
+        /// <summary>"ok", "warning" (80% or more) or "over" (100% or more).</summary>
+        public string Level { get; set; } = "ok";
+    }
+    public class ForecastDto
+    {
+        public DateOnly Payday { get; set; }
+        public string PaydayName { get; set; } = string.Empty;
+        public int DaysUntil { get; set; }
+        public long Balance { get; set; }
+        /// <summary>Debt payments due before the payday.</summary>
+        public long FixedOut { get; set; }
+        public long Available { get; set; }
+        public long SafePerDay { get; set; }
+        public long? PacePerDay { get; set; }
+        public long? BalanceAtPace { get; set; }
+        /// <summary>"ok", "tight" (the pace would run out) or "short" (fixed payments do not fit).</summary>
+        public string Level { get; set; } = "ok";
+    }
+    public class MoneyMeetingNoteDto
+    {
+        public int UserId { get; set; }
+        public string UserName { get; set; } = string.Empty;
+        public DateTime SavedAtUtc { get; set; }
+        public string Text { get; set; } = string.Empty;
+    }
+    /// <summary>Summary of the last finished budget cycle, for the monthly money meeting.</summary>
+    public class MoneyMeetingDto
+    {
+        public DateOnly CycleStart { get; set; }
+        public DateOnly CycleEnd { get; set; }
+        public long MoneyIn { get; set; }
+        public long MoneyOut { get; set; }
+        public long Net { get; set; }
+        public long UnrecordedOut { get; set; }
+        public long UncategorizedOut { get; set; }
+        public List<CategoryLimitDto> Limits { get; set; } = new();
+        /// <summary>Notes saved for this cycle; null when none yet.</summary>
+        public MoneyMeetingNoteDto? Notes { get; set; }
+    }
+    public class MoneyMeetingNoteInputDto
+    {
+        public string Text { get; set; } = string.Empty;
+    }
+    public class SpendFundDto
+    {
+        public string Key { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+    }
+    public class SpendRequestDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public int RequesterUserId { get; set; }
+        public string RequesterName { get; set; } = string.Empty;
+        public long Amount { get; set; }
+        public string Purpose { get; set; } = string.Empty;
+        public string FundKey { get; set; } = string.Empty;
+        public string FundName { get; set; } = string.Empty;
+        public DateTime CreatedAtUtc { get; set; }
+        /// <summary>"pending", "approved" or "declined".</summary>
+        public string Status { get; set; } = "pending";
+        public int? AnsweredByUserId { get; set; }
+        public string AnsweredByName { get; set; } = string.Empty;
+        public DateTime? AnsweredAtUtc { get; set; }
+        /// <summary>True when the caller is the partner and the request is still pending.</summary>
+        public bool CanAnswer { get; set; }
+    }
+    public class SpendRequestListDto
+    {
+        public long ApprovalThreshold { get; set; }
+        /// <summary>Funds a request may draw from (never personal funds).</summary>
+        public List<SpendFundDto> Funds { get; set; } = new();
+        /// <summary>Newest first.</summary>
+        public List<SpendRequestDto> Requests { get; set; } = new();
+    }
+    public class SpendRequestInputDto
+    {
+        public long Amount { get; set; }
+        public string Purpose { get; set; } = string.Empty;
+        public string FundKey { get; set; } = string.Empty;
+    }
+    public class SpendAnswerDto
+    {
+        public bool Approve { get; set; }
     }
     public class TransactionPageDto
     {
