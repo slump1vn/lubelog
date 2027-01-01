@@ -142,6 +142,7 @@ builder.Services.AddSingleton<IFoodLookup, FoodLookup>();
 builder.Services.AddSingleton<IFoodLogic, FoodLogic>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ITaskLogic, TaskLogic>();
+builder.Services.AddSingleton<ITaskNoteLogic, TaskNoteLogic>();
 builder.Services.AddSingleton<IAssistantLogic, AssistantLogic>();
 builder.Services.AddSingleton<AssistantThrottle>();
 builder.Services.AddSingleton<IReceiptLogic, ReceiptLogic>();

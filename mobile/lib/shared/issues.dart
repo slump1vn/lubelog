@@ -105,6 +105,16 @@ const _byCode = <String, String>{
 
 /// English messages of the food label API, which has no codes.
 const _byMessage = <String, String>{
+  'Take a photo of the note first': 'Chụp ảnh ghi chép trước.',
+  'No tasks found. Try a closer, sharper photo of the note':
+      'Không tìm thấy việc nào. Thử chụp gần và nét hơn.',
+  'The title was cut short': 'Tên việc quá dài nên đã bị cắt bớt.',
+  'The date was not clear, so it was left empty': 'Ngày không rõ nên để trống.',
+  'The date is in the past': 'Ngày này đã qua.',
+  'The time was not clear, so it was left empty': 'Giờ không rõ nên để trống.',
+  'A time without a date was left empty':
+      'Có giờ nhưng không có ngày nên bỏ giờ.',
+  'A task with this title is already open': 'Đã có việc cùng tên đang mở.',
   'Reading images needs the home AI, which is not turned on':
       'Đọc ảnh cần AI ở nhà, hiện AI chưa bật.',
   'Take a photo of the label first': 'Chụp ảnh nhãn trước.',
