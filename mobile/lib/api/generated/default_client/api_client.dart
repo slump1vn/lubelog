@@ -54,8 +54,11 @@ import 'models/spend_request_input.dart' as models show SpendRequestInput;
 import 'models/spend_request_list.dart' as models show SpendRequestList;
 import 'models/sync_result.dart' as models show SyncResult;
 import 'models/task.dart' as models show Task;
+import 'models/task_batch_request.dart' as models show TaskBatchRequest;
+import 'models/task_batch_result.dart' as models show TaskBatchResult;
 import 'models/task_input.dart' as models show TaskInput;
 import 'models/task_list.dart' as models show TaskList;
+import 'models/task_note_read_result.dart' as models show TaskNoteReadResult;
 import 'models/task_occurrence_request.dart'
     as models
     show TaskOccurrenceRequest;
@@ -158,6 +161,114 @@ class ApiClient {
       cancelToken: cancelToken,
     );
     return models.Task.fromJson(response.data as Map<String, Object?>);
+  }
+
+  Future<models.TaskNoteReadResult> readTaskNote({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required List<MultipartFile> files,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "multipart/form-data",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final formData = FormData();
+    for (final item in files) {
+      formData.files.add(MapEntry("files", item));
+    }
+    final response = await _transport.request<dynamic>(
+      "/api/v1/tasks/read-note",
+      options: _options,
+      data: formData,
+      cancelToken: cancelToken,
+    );
+    return models.TaskNoteReadResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  Future<models.TaskBatchResult> addTasksBatch({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"oauth": []},
+      ],
+      "openapi.securitySchemes": {
+        "oauth": {
+          "type": "oauth2",
+          "flows": {
+            "authorizationCode": {
+              "scopes": {},
+              "authorizationUrl": "/oauth/authorize",
+              "tokenUrl": "/oauth/token",
+              "refreshUrl": "/oauth/token",
+            },
+          },
+          "description": "Public clients `soitho-ios` (redirect `vn.digifusion.finance:/oauth/callback`) and `soitho-android` (redirect `vn.digifusion.soitho:/oauth/callback`), PKCE S256 required. Optional `device_name` form field on the code exchange names the device in Signed-in devices.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? idempotencyKey,
+    required models.TaskBatchRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (idempotencyKey != null) "Idempotency-Key": idempotencyKey,
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/tasks/batch",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.TaskBatchResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   Future<models.Task> getTask({
