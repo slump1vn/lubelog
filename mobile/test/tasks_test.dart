@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import 'package:soitho/data/finance_providers.dart';
 import 'package:soitho/data/snapshot_cache.dart';
 import 'package:soitho/lock/app_lock.dart';
 import 'package:soitho/shared/dates.dart';
+import 'package:soitho/shared/photos.dart';
 import 'package:soitho/tasks/notifier.dart';
 import 'package:soitho/tasks/reminders.dart';
 import 'package:soitho/tasks/repeat_rule.dart';
@@ -24,6 +26,16 @@ import 'package:soitho/tasks/repeat_rule.dart';
 import 'support/fake_notifier.dart';
 import 'support/fake_server.dart';
 import 'support/fixtures.dart';
+
+class _Photos implements PhotoPicker {
+  @override
+  Future<PickedPhoto?> pickOne(PhotoFrom from) async =>
+      PickedPhoto(Uint8List.fromList([0xFF, 0xD8, 0xFF, 1]), 'ghi-chep.jpg');
+  @override
+  Future<List<PickedPhoto>> pickMany(int max) async => [
+    PickedPhoto(Uint8List.fromList([0xFF, 0xD8, 0xFF, 2]), 'ghi-chep.jpg'),
+  ];
+}
 
 class _Unlocker implements DeviceUnlocker {
   @override
@@ -272,6 +284,59 @@ void main() {
               status: 200,
               body: listJson(open, channel: channel, done: done),
             );
+          case ('POST', '/api/v1/tasks/read-note'):
+            return (
+              status: 200,
+              body: {
+                'success': true,
+                'today': '2026-12-22',
+                'items': [
+                  {
+                    'title': 'Mua sữa',
+                    'notes': '',
+                    'assigneeId': 2,
+                    'dueDate': '2026-12-23',
+                    'dueTime': '',
+                    'important': true,
+                    'unsure': true,
+                    'warnings': <String>[],
+                    'duplicate': false,
+                  },
+                  {
+                    'title': 'Gọi thợ điện',
+                    'notes': 'sau 5 giờ',
+                    'assigneeId': 0,
+                    'dueDate': '',
+                    'dueTime': '',
+                    'important': false,
+                    'unsure': false,
+                    'warnings': [
+                      'The date was not clear, so it was left empty',
+                    ],
+                    'duplicate': false,
+                  },
+                  {
+                    'title': 'Đóng tiền điện',
+                    'notes': '',
+                    'assigneeId': 0,
+                    'dueDate': '',
+                    'dueTime': '',
+                    'important': false,
+                    'unsure': false,
+                    'warnings': ['A task with this title is already open'],
+                    'duplicate': true,
+                  },
+                ],
+              },
+            );
+          case ('POST', '/api/v1/tasks/batch'):
+            for (final t in sent()['tasks']! as List) {
+              open.add(task(20 + open.length, (t as Map)['title']! as String));
+            }
+            return (
+              status: 200,
+              body: {'added': (sent()['tasks']! as List).length, 'failed': []},
+            );
           case ('POST', '/api/v1/tasks'):
             if (addStatus != 200) return (status: addStatus, body: null);
             open.add(task(9, sent()['title']! as String, repeat: null));
@@ -339,6 +404,7 @@ void main() {
             );
             return dio;
           }),
+          photoPickerProvider.overrideWithValue(_Photos()),
           deviceUnlockerProvider.overrideWithValue(_Unlocker()),
           deviceNamerProvider.overrideWithValue(() async => 'Test phone'),
           snapshotCacheProvider.overrideWithValue(MemorySnapshotCache()),
@@ -452,6 +518,56 @@ void main() {
       });
       expect(notifier.asked, 1);
       expect(find.text('Tưới cây'), findsOneWidget);
+    });
+
+    testWidgets('a handwritten note is read, checked, then added', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 4000);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await openTasks(tester);
+      await tester.tap(find.byKey(const Key('task-note')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('task-note-gallery')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('task-note-read')));
+      await tester.pumpAndSettle();
+      expect(find.text('Chữ khó đọc, xem lại kỹ.'), findsOneWidget);
+      expect(find.text('Ngày không rõ nên để trống.'), findsOneWidget);
+      expect(
+        find.text('Thêm 2 việc'),
+        findsOneWidget,
+        reason: 'duplicate is unticked',
+      );
+      expect(
+        server.paths.where((p) => p == '/api/v1/tasks'),
+        hasLength(1),
+        reason: 'nothing is added before the person confirms',
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const ValueKey('task-note-row-0')),
+          matching: find.byType(TextField),
+        ),
+        'Mua sữa tươi',
+      );
+      await tester.tap(find.byKey(const Key('task-note-save')));
+      await tester.pumpAndSettle();
+      final batch = jsonDecode(
+        sentTo('POST', '/api/v1/tasks/batch').body,
+      ) as Map<String, Object?>;
+      expect((batch['tasks']! as List).map((t) => (t as Map)['title']), [
+        'Mua sữa tươi',
+        'Gọi thợ điện',
+      ]);
+      expect((batch['tasks']! as List).first, containsPair('assigneeId', 2));
+      expect(
+        (batch['tasks']! as List).first,
+        containsPair('dueDate', '2026-12-23'),
+      );
+      expect(batch['key'], isNotEmpty);
+      expect(find.text('Mua sữa tươi'), findsOneWidget);
     });
 
     testWidgets('a task changed by the other person is not overwritten', (
