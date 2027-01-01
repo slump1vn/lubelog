@@ -18,9 +18,11 @@ namespace CarCareTracker.Controllers
     public class TasksApiController : ControllerBase
     {
         private readonly ITaskLogic _taskLogic;
-        public TasksApiController(ITaskLogic taskLogic)
+        private readonly ITaskNoteLogic _noteLogic;
+        public TasksApiController(ITaskLogic taskLogic, ITaskNoteLogic noteLogic)
         {
             _taskLogic = taskLogic;
+            _noteLogic = noteLogic;
         }
         private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0");
         private string UserName => User.Identity?.Name ?? string.Empty;
@@ -75,6 +77,42 @@ namespace CarCareTracker.Controllers
                 return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid Idempotency-Key", detail: "Use 8 to 64 printable characters, e.g. a UUID.");
             }
             return Answer(_taskLogic.Add(UserId, UserName, input, key));
+        }
+        /// <summary>Reads 1 to 3 photos (JPEG or PNG, at most 8 MB each) of a handwritten to-do note into draft tasks. Nothing is saved and the photos are not stored; send the confirmed tasks to POST /batch.</summary>
+        [HttpPost("read-note")]
+        [RequestSizeLimit(TaskNoteLogic.MaxImages * FoodLogic.MaxImageBytes + 64 * 1024)]
+        public async Task<ActionResult<TaskNoteReadResult>> ReadNote([FromForm] List<IFormFile> files)
+        {
+            if (!HasBearer)
+            {
+                return NeedsBearer();
+            }
+            if (files == null || !files.Any(x => x != null && x.Length > 0))
+            {
+                return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid photos", detail: "Take a photo of the note first");
+            }
+            var (images, error) = await FoodImages.Load(files.Take(TaskNoteLogic.MaxImages + 1).ToList(), HttpContext.RequestAborted);
+            if (!string.IsNullOrEmpty(error))
+            {
+                return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid photos", detail: error);
+            }
+            return await _noteLogic.Read(UserId, images);
+        }
+        /// <summary>Adds up to 50 tasks at once (the confirmed drafts of a reading). A task that fails is listed and does not stop the others. A retry with the same Idempotency-Key adds each task once.</summary>
+        [HttpPost("batch")]
+        public ActionResult<TaskBatchResult> AddBatch([FromBody] TaskBatchRequest request)
+        {
+            if (!HasBearer)
+            {
+                return NeedsBearer();
+            }
+            if (request?.Tasks == null || request.Tasks.Count == 0 || request.Tasks.Count > TaskNoteLogic.MaxBatch)
+            {
+                return RuleProblem(StatusCodes.Status422UnprocessableEntity, "Invalid tasks", "Send between 1 and 50 tasks");
+            }
+            var header = Request.Headers["Idempotency-Key"].ToString();
+            request.Key = string.IsNullOrEmpty(header) ? request.Key : header;
+            return _noteLogic.AddBatch(UserId, UserName, request);
         }
         [HttpPut("{id:int}")]
         public ActionResult<TaskDto> Update(int id, [FromBody] TaskInput input)
