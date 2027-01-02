@@ -77,6 +77,7 @@ namespace CarCareTracker.Logic
                 return (false, issues);
             }
             var before = _budgetData.GetBudgetProfile(householdId);
+            DebtRules.StampBalances(profile, before, DateTime.UtcNow);
             profile.UpdatedAtUtc = DateTime.UtcNow;
             profile.UpdatedByUserId = userId;
             if (!_budgetData.SaveBudgetProfile(profile))

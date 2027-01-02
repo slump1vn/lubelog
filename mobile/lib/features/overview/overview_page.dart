@@ -69,6 +69,10 @@ class _Dashboard extends StatelessWidget {
         ForecastWidget(d.forecast),
         UpcomingWidget(d.upcoming),
         LimitsWidget(d.limits ?? const []),
+        DebtsWidget(
+          d.debts ?? const [],
+          withoutBalance: d.debtsWithoutBalance ?? 0,
+        ),
         HabitsWidget(waiting: d.spendRequestsWaiting ?? 0),
         RecentWidget(d.recent),
       ],

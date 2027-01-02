@@ -190,6 +190,45 @@
             </div>
         }
 
+        @if (Model.Debts.Any() || Model.DebtsWithoutBalance > 0)
+        {
+            <div class="card mt-2 finance-widget" role="button" tabindex="0" data-detail="debts" aria-label="@T("Debt payoff"): @T("Details")">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-bank me-1"></i>@T("Debt payoff")</span>
+                    <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
+                </div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var debt in Model.Debts)
+                    {
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-baseline gap-2">
+                                <span class="text-break">@debt.Name</span>
+                                <span class="text-nowrap fw-semibold">@Money(debt.Balance)</span>
+                            </div>
+                            <div class="small @(debt.Level == "never" ? "text-danger" : "text-muted")">
+                                @if (debt.Level == "done")
+                                {
+                                    @T("Paid off")
+                                }
+                                else if (debt.Level == "never")
+                                {
+                                    @T("The monthly payment does not cover the interest, so this debt will not be paid off.")
+                                }
+                                else
+                                {
+                                    @string.Format(T("Paid off in {0} payments, around {1}"), debt.MonthsLeft, debt.PayoffDate!.Value.ToString("MM/yyyy", CultureInfo.InvariantCulture))
+                                }
+                            </div>
+                        </li>
+                    }
+                    @if (Model.DebtsWithoutBalance > 0)
+                    {
+                        <li class="list-group-item small text-muted">@T("Enter the remaining balance (and the interest rate) of your debts in Settings to see when they will be paid off.")</li>
+                    }
+                </ul>
+            </div>
+        }
+
         @if (Model.HasProfile)
         {
             <div class="card mt-2 finance-widget" role="button" tabindex="0" data-spend="true" data-title="@T("Ask before spending")" aria-label="@T("Ask before spending"): @T("Details")">
@@ -340,6 +379,41 @@
             {
                 <div class="small text-muted mt-2">@string.Format(T("{0} spent this cycle has no category yet, so it is not counted above."), Money(Model.UncategorizedOut))</div>
             }
+        </template>
+
+        <template id="detail-debts" data-title="@T("Debt payoff")">
+            <ul class="list-group list-group-flush">
+                @foreach (var debt in Model.Debts)
+                {
+                    <li class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-baseline gap-2">
+                            <span class="fw-semibold text-break">@debt.Name</span>
+                            <span class="text-nowrap fw-semibold">@Money(debt.Balance)</span>
+                        </div>
+                        @if (debt.StartBalance > debt.Balance)
+                        {
+                            <div class="progress mt-1" style="height: .4rem" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@(debt.StartBalance == 0 ? 0 : (int)((debt.StartBalance - debt.Balance) * 100 / debt.StartBalance))">
+                                <div class="progress-bar bg-success" style="width: @(debt.StartBalance == 0 ? 0 : (int)((debt.StartBalance - debt.Balance) * 100 / debt.StartBalance))%"></div>
+                            </div>
+                            <div class="small text-muted">@string.Format(T("{0} paid since you entered the balance"), Money(debt.StartBalance - debt.Balance))</div>
+                        }
+                        <div class="small text-muted">@string.Format(T("{0} a month"), Money(debt.MonthlyPayment))@(debt.AnnualInterestRate.HasValue ? " · " + string.Format(T("{0}% a year"), debt.AnnualInterestRate.Value.ToString("0.##", CultureInfo.InvariantCulture)) : "")</div>
+                        @if (debt.Level == "ok")
+                        {
+                            <div class="small">@string.Format(T("Paid off in {0} payments, around {1}"), debt.MonthsLeft, debt.PayoffDate!.Value.ToString("MM/yyyy", CultureInfo.InvariantCulture))</div>
+                            if (debt.InterestLeft > 0)
+                            {
+                                <div class="small text-muted">@string.Format(T("Interest still to pay: about {0}"), Money(debt.InterestLeft))</div>
+                            }
+                        }
+                        else if (debt.Level == "never")
+                        {
+                            <div class="small text-danger">@T("The monthly payment does not cover the interest, so this debt will not be paid off.")</div>
+                        }
+                    </li>
+                }
+            </ul>
+            <div class="small text-muted mt-2">@T("Estimate: it assumes each payment is made on its due day. Enter the balance from the lender's statement again now and then to correct it.")</div>
         </template>
 
         <template id="detail-upcoming" data-title="@T("Coming up")">

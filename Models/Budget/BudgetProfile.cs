@@ -68,6 +68,8 @@ namespace CarCareTracker.Models
         public long? RemainingBalance { get; set; }
         /// <summary>Annual interest rate in percent; null when unknown.</summary>
         public decimal? AnnualInterestRate { get; set; }
+        /// <summary>When the remaining balance was last entered or changed; set by the server, never by the client.</summary>
+        public DateTime? BalanceAsOfUtc { get; set; }
         /// <summary>Fund the payments are made from.</summary>
         public string FundKey { get; set; } = string.Empty;
     }

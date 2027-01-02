@@ -4,6 +4,7 @@ import 'account.dart';
 import 'balance_point.dart';
 import 'category_limit.dart';
 import 'cycle.dart';
+import 'debt_status.dart';
 import 'forecast.dart';
 import 'transaction.dart';
 import 'upcoming.dart';
@@ -20,6 +21,8 @@ class Dashboard {
     this.uncategorizedOut,
     this.forecast,
     this.spendRequestsWaiting,
+    this.debts,
+    this.debtsWithoutBalance,
     this.additionalProperties = const {},
   });
 
@@ -54,6 +57,14 @@ class Dashboard {
     spendRequestsWaiting: json.containsKey("spendRequestsWaiting")
         ? json["spendRequestsWaiting"] as int
         : null,
+    debts: json.containsKey("debts")
+        ? (json["debts"] as List<Object?>)
+              .map((item) => DebtStatus.fromJson(item as Map<String, Object?>))
+              .toList()
+        : null,
+    debtsWithoutBalance: json.containsKey("debtsWithoutBalance")
+        ? json["debtsWithoutBalance"] as int
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -80,6 +91,10 @@ class Dashboard {
 
   final int? spendRequestsWaiting;
 
+  final List<DebtStatus>? debts;
+
+  final int? debtsWithoutBalance;
+
   static const _knownKeys = <String>{
     "today",
     "account",
@@ -91,6 +106,8 @@ class Dashboard {
     "uncategorizedOut",
     "forecast",
     "spendRequestsWaiting",
+    "debts",
+    "debtsWithoutBalance",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -111,5 +128,9 @@ class Dashboard {
     if (this.forecast != null) "forecast": this.forecast?.toJson(),
     if (this.spendRequestsWaiting != null)
       "spendRequestsWaiting": this.spendRequestsWaiting,
+    if (this.debts != null)
+      "debts": this.debts?.map((item) => item.toJson()).toList(),
+    if (this.debtsWithoutBalance != null)
+      "debtsWithoutBalance": this.debtsWithoutBalance,
   };
 }

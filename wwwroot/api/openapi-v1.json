@@ -807,7 +807,25 @@
           "limits": { "type": "array", "description": "Categories with a monthly limit, fullest first.", "items": { "$ref": "#/components/schemas/CategoryLimit" } },
           "uncategorizedOut": { "type": "integer", "format": "int64", "description": "Money out this cycle with no category yet, so not counted in any limit." },
           "forecast": { "oneOf": [{ "$ref": "#/components/schemas/Forecast" }, { "type": "null" }] },
-          "spendRequestsWaiting": { "type": "integer", "description": "Spend requests the caller has yet to answer." }
+          "spendRequestsWaiting": { "type": "integer", "description": "Spend requests the caller has yet to answer." },
+          "debts": { "type": "array", "description": "Debts with a known balance and when they will be paid off.", "items": { "$ref": "#/components/schemas/DebtStatus" } },
+          "debtsWithoutBalance": { "type": "integer", "description": "Debts with a monthly payment but no balance entered yet." }
+        }
+      },
+      "DebtStatus": {
+        "type": "object",
+        "description": "Estimate assuming every payment is made on its due day.",
+        "required": ["name", "balance", "startBalance", "monthlyPayment", "interestLeft", "level"],
+        "properties": {
+          "name": { "type": "string" },
+          "balance": { "type": "integer", "format": "int64", "description": "Estimated balance today." },
+          "startBalance": { "type": "integer", "format": "int64", "description": "Balance when it was last entered." },
+          "monthlyPayment": { "type": "integer", "format": "int64" },
+          "annualInterestRate": { "type": ["number", "null"], "description": "Percent per year; null when unknown." },
+          "monthsLeft": { "type": ["integer", "null"], "description": "Payments left; null when the payment does not cover the interest." },
+          "payoffDate": { "type": ["string", "null"], "format": "date", "description": "Date of the last payment." },
+          "interestLeft": { "type": "integer", "format": "int64" },
+          "level": { "type": "string", "enum": ["ok", "done", "never"] }
         }
       },
       "CategoryLimit": {
