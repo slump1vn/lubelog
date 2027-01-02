@@ -19,6 +19,8 @@ Hợp đồng: `wwwroot/api/openapi-v1.json` (`/api/v1/tasks`) và `wwwroot/api/
 - Sửa: gửi `If-Match: "<version>"`; `412` nghĩa là người kia vừa sửa.
 - Xong, hoàn tác: gửi `{"occurrence": "yyyy-MM-dd"}`; `409` nghĩa là việc đã chuyển sang lượt khác.
 
+Bot và Claude thêm, sửa việc qua API này hoặc qua MCP: xem [BOT-API.md](BOT-API.md).
+
 Home Assistant chỉ đọc danh sách, và đánh dấu xong hoặc hoàn tác khi mã được cho phép: xem [HOME-ASSISTANT.md](HOME-ASSISTANT.md).
 
 ## App điện thoại

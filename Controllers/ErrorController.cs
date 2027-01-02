@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
+﻿using CarCareTracker.Logic;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 
@@ -15,7 +16,7 @@ namespace CarCareTracker.Controllers
             //the app's API answers errors as RFC 9457 problem details, never as a web page.
             var originalPath = HttpContext.Features.Get<IStatusCodeReExecuteFeature>()?.OriginalPath
                 ?? HttpContext.Features.Get<IExceptionHandlerPathFeature>()?.Path;
-            if (originalPath != null && originalPath.StartsWith("/api/v1", StringComparison.OrdinalIgnoreCase))
+            if (originalPath != null && (originalPath.StartsWith("/api/v1", StringComparison.OrdinalIgnoreCase) || SessionRules.IsMcp(originalPath)))
             {
                 return Problem(statusCode: cleanedStatusCode, title: ReasonPhrases.GetReasonPhrase(cleanedStatusCode));
             }

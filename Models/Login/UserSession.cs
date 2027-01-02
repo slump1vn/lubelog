@@ -7,7 +7,9 @@ namespace CarCareTracker.Models
         /// <summary>Signed in from a native app through OAuth; holds a refresh token.</summary>
         App = 1,
         /// <summary>A long-lived token for a home automation (Home Assistant); only works on /api/v1/ha/ and is read-only unless it was made to tick tasks.</summary>
-        Integration = 2
+        Integration = 2,
+        /// <summary>A long-lived token for a bot; only works on the shared to-do list (/api/v1/tasks and /mcp).</summary>
+        Bot = 3
     }
     /// <summary>
     /// One signed-in device. The server keeps one record per sign-in so that each device can be
@@ -55,5 +57,7 @@ namespace CarCareTracker.Models
         public DateTime ExpiresUtc { get; set; }
         public bool IsCurrent { get; set; }
         public bool CanCompleteTasks { get; set; }
+        /// <summary>A bot or a chat assistant: it reaches the shared to-do list and nothing else.</summary>
+        public bool TasksOnly { get; set; }
     }
 }

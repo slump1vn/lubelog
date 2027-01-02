@@ -1,4 +1,5 @@
 @using CarCareTracker.Helper
+@using CarCareTracker.Logic
 @using System.Globalization
 @inject IConfigHelper config
 @inject ITranslationHelper translator
@@ -21,7 +22,7 @@
             <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
                 <div class="small text-break">
                     <div class="fw-semibold">
-                        <i class="bi @(session.Kind == SessionKind.App ? "bi-phone" : session.Kind == SessionKind.Integration ? "bi-house-gear" : "bi-globe") me-1"></i>@(string.IsNullOrEmpty(session.DeviceName) ? T("Unknown device") : session.DeviceName)
+                        <i class="bi @(session.TasksOnly ? "bi-robot" : session.Kind == SessionKind.App ? "bi-phone" : session.Kind == SessionKind.Integration ? "bi-house-gear" : "bi-globe") me-1"></i>@(string.IsNullOrEmpty(session.DeviceName) ? T("Unknown device") : session.DeviceName)
                         @if (session.IsCurrent)
                         {
                             <span class="badge text-bg-success ms-1">@T("This device")</span>
@@ -31,6 +32,10 @@
                     @if (session.CanCompleteTasks)
                     {
                         <div class="text-muted">@T("Can mark shared tasks as done")</div>
+                    }
+                    @if (session.TasksOnly)
+                    {
+                        <div class="text-muted">@T("Can only read and change the shared tasks")</div>
                     }
                     <div class="text-muted">@T("Signed in"): <time class="budget-time" datetime="@Utc(session.CreatedUtc)">@session.CreatedUtc.ToString("u")</time></div>
                 </div>
@@ -54,6 +59,22 @@
         <div class="small text-danger">@T("Copy it now. It is shown only once.")</div>
         <input type="text" id="homeAssistantToken" class="form-control form-control-sm font-monospace" readonly onclick="this.select()" />
     </div>
+</div>
+<div class="modal-body border-top">
+    <div class="fw-semibold small"><i class="bi bi-robot me-1"></i>@T("Bot")</div>
+    <p class="small text-muted mb-2">@T("A code for a bot to add, change, finish and delete shared tasks. It cannot see money, health or vehicles. You can sign it out in the list above.")</p>
+    <label class="form-label small" for="botTokenName">@T("Name of the bot")</label>
+    <div class="input-group input-group-sm">
+        <input type="text" id="botTokenName" class="form-control" maxlength="60" placeholder="Telegram" />
+        <button type="button" class="btn btn-outline-primary" onclick="createBotToken()">@T("Create a code for a bot")</button>
+    </div>
+    <div id="botTokenResult" class="mt-2 d-none">
+        <div class="small text-danger">@T("Copy it now. It is shown only once.")</div>
+        <input type="text" id="botToken" class="form-control form-control-sm font-monospace" readonly onclick="this.select()" />
+    </div>
+    <p class="small text-muted mt-2 mb-0">@T("To give orders from Claude, add a custom connector there with this address and OAuth client ID:")
+        <br /><code class="user-select-all">@($"{Context.Request.Scheme}://{Context.Request.Host}{OAuthRules.McpPath}")</code>
+        <br /><code class="user-select-all">@OAuthRules.ClaudeClientId</code></p>
 </div>
 <div class="modal-footer">
     @if (others > 0)

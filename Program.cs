@@ -2,6 +2,7 @@ using CarCareTracker.External.Implementations;
 using CarCareTracker.External.Interfaces;
 using CarCareTracker.Helper;
 using CarCareTracker.Logic;
+using CarCareTracker.Mcp;
 using CarCareTracker.Middleware;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -168,6 +169,12 @@ builder.Services.AddAuthorization(options =>
 {
     options.DefaultPolicy = new AuthorizationPolicyBuilder().AddAuthenticationSchemes("AuthN").RequireAuthenticatedUser().Build();
 });
+//MCP: the shared to-do list for chat assistants and bots, see docs/BOT-API.md. No sessions are kept between calls.
+builder.Services.AddMcpServer(options =>
+{
+    options.ServerInfo = new() { Name = "soi-tho-viec-nha", Title = "Sói & Thỏ – Việc nhà", Version = "1.0.0" };
+    options.ServerInstructions = TaskMcpTools.Instructions;
+}).WithHttpTransport(options => options.Stateless = true).WithTools((IEnumerable<Type>)[typeof(TaskMcpTools)]);
 //configure max file upload size
 builder.Services.Configure<KestrelServerOptions>(options =>
 {
@@ -248,11 +255,24 @@ app.UseRouting();
 
 app.UseRateLimiter();
 
+//the MCP specification asks servers to refuse calls that a web page on another site makes.
+app.UseWhen(
+    ctx => SessionRules.IsMcp(ctx.Request.Path) && !SessionRules.IsOwnOrigin(ctx.Request.Headers.Origin, ctx.Request.Host.Value),
+    ab => ab.Run(ctx =>
+    {
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    })
+);
+
 app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+
+//only a bot token or an assistant's access token opens it, never a login cookie, so another website cannot use it.
+app.MapMcp(OAuthRules.McpPath).RequireAuthorization(policy => policy.AddAuthenticationSchemes("AuthN").RequireRole(LoginSecurity.BotRole));
 
 //signalr
 app.MapHub<EventHubLogic>("/api/ws");

@@ -356,6 +356,21 @@ namespace CarCareTracker.Controllers
             _logger.LogInformation($"User {user.Id} made a Home Assistant token (may tick tasks: {canCompleteTasks}).");
             return Json(new OperationResponse { Success = true, Message = token });
         }
+        /// <summary>Makes a token for a bot: it works on the shared tasks and nothing else. It is shown once, here, and never again.</summary>
+        [Authorize(Roles = "CookieAuth")]
+        [HttpPost]
+        public IActionResult CreateBotToken(string? name)
+        {
+            var label = OAuthLogic.CleanDeviceName(name);
+            var user = new UserData { Id = GetUserID(), UserName = User.Identity?.Name ?? string.Empty };
+            var token = _sessionLogic.StartBotSession(user, label.Length == 0 ? "Bot" : label, HttpContext);
+            if (token == null)
+            {
+                return Json(OperationResponse.Failed($"Tối đa {SessionRules.MaxBotTokensPerUser} mã bot cùng lúc. Hãy đăng xuất bớt mã cũ trong danh sách rồi tạo lại."));
+            }
+            _logger.LogInformation($"User {user.Id} made a bot token.");
+            return Json(new OperationResponse { Success = true, Message = token });
+        }
         [Authorize(Roles = "CookieAuth")]
         [HttpPost]
         public IActionResult EndUserSession(int sessionId)

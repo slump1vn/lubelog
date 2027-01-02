@@ -14,6 +14,10 @@ namespace CarCareTracker.Logic
         string? StartIntegrationSession(UserData user, string name, bool canCompleteTasks, HttpContext context, out string token);
         /// <summary>The Home Assistant session when the token is genuine and still active.</summary>
         UserSession? GetActiveIntegrationSession(string? token, HttpContext? context);
+        /// <summary>Makes a bot token for the shared to-do list. Null when there are too many. The token is shown once; only its hash is kept.</summary>
+        string? StartBotSession(UserData user, string name, HttpContext context);
+        /// <summary>The bot session when the token is genuine and still active.</summary>
+        UserSession? GetActiveBotSession(string? token, HttpContext? context);
         /// <summary>The session behind a Bearer access token, while it is active and belongs to the user.</summary>
         UserSession? GetActiveTokenSession(int sessionId, int userId, HttpContext? context);
         /// <summary>The session when it exists, belongs to the user, matches the secret and has not ended.</summary>
@@ -62,6 +66,29 @@ namespace CarCareTracker.Logic
             }
             var session = _sessionData.GetSessionById(sessionId);
             if (session == null || session.Kind != SessionKind.Integration || !SessionRules.Matches(secret, session.SecretHash))
+            {
+                return null;
+            }
+            return CheckAndRecordSeen(session, session.UserId, context);
+        }
+        public string? StartBotSession(UserData user, string name, HttpContext context)
+        {
+            var now = DateTime.UtcNow;
+            if (_sessionData.GetSessionsByUser(user.Id).Count(x => x.Kind == SessionKind.Bot && SessionRules.IsActive(x, now)) >= SessionRules.MaxBotTokensPerUser)
+            {
+                return null;
+            }
+            var (session, secret) = Start(user, SessionKind.Bot, string.Empty, name, now + SessionRules.BotLifetime, context);
+            return SessionRules.FormatBotToken(session.Id, secret);
+        }
+        public UserSession? GetActiveBotSession(string? token, HttpContext? context)
+        {
+            if (!SessionRules.TryParseBotToken(token, out int sessionId, out string secret))
+            {
+                return null;
+            }
+            var session = _sessionData.GetSessionById(sessionId);
+            if (session == null || session.Kind != SessionKind.Bot || !SessionRules.Matches(secret, session.SecretHash))
             {
                 return null;
             }
@@ -175,7 +202,8 @@ namespace CarCareTracker.Logic
                     LastSeenUtc = x.LastSeenUtc,
                     ExpiresUtc = x.ExpiresUtc,
                     IsCurrent = x.Id == currentSessionId,
-                    CanCompleteTasks = x.CanCompleteTasks
+                    CanCompleteTasks = x.CanCompleteTasks,
+                    TasksOnly = x.Kind == SessionKind.Bot || OAuthRules.FindClient(x.ClientId)?.TasksOnly == true
                 })
                 .OrderByDescending(x => x.IsCurrent)
                 .ThenByDescending(x => x.LastSeenUtc)

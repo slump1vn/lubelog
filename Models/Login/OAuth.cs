@@ -13,6 +13,8 @@ namespace CarCareTracker.Models
         public string Name { get; set; } = string.Empty;
         /// <summary>Compared character for character with the redirect_uri of each request.</summary>
         public List<string> RedirectUris { get; set; } = new();
+        /// <summary>A chat assistant: its tokens work on /mcp only, which reaches the shared to-do list and nothing else.</summary>
+        public bool TasksOnly { get; set; }
     }
     /// <summary>A one-time code from the consent screen, kept in memory for a minute.</summary>
     public class OAuthAuthorizationCode
@@ -51,6 +53,7 @@ namespace CarCareTracker.Models
     public class OAuthConsentViewModel
     {
         public string ClientName { get; set; } = string.Empty;
+        public bool TasksOnly { get; set; }
         public string UserName { get; set; } = string.Empty;
         public string ClientId { get; set; } = string.Empty;
         public string RedirectUri { get; set; } = string.Empty;

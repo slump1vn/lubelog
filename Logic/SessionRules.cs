@@ -61,15 +61,60 @@ namespace CarCareTracker.Logic
         public const int MaxIntegrationTokensPerUser = 5;
         /// <summary>"hass_{sessionId}.{secret}": the id finds the record, the secret proves the holder.</summary>
         public static string FormatIntegrationToken(int sessionId, string secret) => $"{IntegrationPrefix}{sessionId}.{secret}";
-        public static bool TryParseIntegrationToken(string? token, out int sessionId, out string secret)
+        public static bool TryParseIntegrationToken(string? token, out int sessionId, out string secret) => TryParseToken(IntegrationPrefix, token, out sessionId, out secret);
+
+        /// <summary>Prefix of a bot token.</summary>
+        public const string BotPrefix = "sbot_";
+        /// <summary>How long a bot token lasts before a new one has to be made.</summary>
+        public static readonly TimeSpan BotLifetime = TimeSpan.FromDays(365);
+        public const int MaxBotTokensPerUser = 5;
+        public static string FormatBotToken(int sessionId, string secret) => $"{BotPrefix}{sessionId}.{secret}";
+        public static bool TryParseBotToken(string? token, out int sessionId, out string secret) => TryParseToken(BotPrefix, token, out sessionId, out secret);
+        public static bool IsMcp(string? path)
         {
-            sessionId = 0;
-            secret = string.Empty;
-            if (string.IsNullOrEmpty(token) || !token.StartsWith(IntegrationPrefix, StringComparison.Ordinal))
+            return string.Equals((path ?? string.Empty).TrimEnd('/'), OAuthRules.McpPath, StringComparison.OrdinalIgnoreCase);
+        }
+        /// <summary>True without an Origin header (not a browser) or when the page is on this site.</summary>
+        public static bool IsOwnOrigin(string? origin, string? host)
+        {
+            return string.IsNullOrEmpty(origin) || (Uri.TryCreate(origin, UriKind.Absolute, out var uri) && string.Equals(uri.Authority, host, StringComparison.OrdinalIgnoreCase));
+        }
+        /// <summary>
+        /// What a bot token may do: the shared to-do list, through REST or MCP. Everything it can do there can be undone
+        /// (a deleted task stays in the bin for 30 days). Finance, health, vehicles, settings and accounts are refused.
+        /// </summary>
+        public static bool BotMayCall(string method, string? path)
+        {
+            if (IsMcp(path))
+            {
+                return true;
+            }
+            var parts = (path ?? string.Empty).Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 3 || !new[] { "api", "v1", "tasks" }.SequenceEqual(parts.Take(3), StringComparer.OrdinalIgnoreCase))
             {
                 return false;
             }
-            var body = token[IntegrationPrefix.Length..];
+            bool Is(params string[] methods) => methods.Contains(method, StringComparer.OrdinalIgnoreCase);
+            if (parts.Length == 3)
+            {
+                return Is("GET", "POST");
+            }
+            if (!int.TryParse(parts[3], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _))
+            {
+                return false;
+            }
+            return parts.Length == 4 ? Is("GET", "PUT", "DELETE")
+                : parts.Length == 5 && Is("POST") && new[] { "complete", "reopen", "restore" }.Contains(parts[4], StringComparer.OrdinalIgnoreCase);
+        }
+        private static bool TryParseToken(string prefix, string? token, out int sessionId, out string secret)
+        {
+            sessionId = 0;
+            secret = string.Empty;
+            if (string.IsNullOrEmpty(token) || !token.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return false;
+            }
+            var body = token[prefix.Length..];
             var dot = body.IndexOf('.');
             if (dot <= 0 || dot == body.Length - 1)
             {
