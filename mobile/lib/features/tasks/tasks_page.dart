@@ -9,6 +9,7 @@ import '../../shared/widgets.dart';
 import '../../tasks/notifier.dart';
 import '../../tasks/reminders.dart';
 import 'task_form_page.dart';
+import 'task_note_page.dart';
 import 'task_tile.dart';
 
 /// The shared to-do list of the couple.
@@ -32,6 +33,13 @@ class _TasksPageState extends ConsumerState<TasksPage> {
       appBar: AppBar(
         title: const Text('Việc nhà'),
         actions: [
+          if (list != null)
+            IconButton(
+              key: const Key('task-note'),
+              tooltip: 'Đọc ghi chép viết tay',
+              onPressed: () => openTaskNote(context, list),
+              icon: const Icon(Icons.document_scanner_outlined),
+            ),
           if (list != null)
             IconButton(
               key: const Key('task-settings'),

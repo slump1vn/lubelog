@@ -75,6 +75,18 @@ class TasksNotifier extends SnapshotNotifier<TaskList> {
   Future<void> add(TaskInput input, {required String idempotencyKey}) =>
       _change(() => _api.addTask(body: input, idempotencyKey: idempotencyKey));
 
+  /// Adds the tasks a reading of a handwritten note found, after the person
+  /// checked them. A task that fails is listed in the answer.
+  Future<TaskBatchResult> addMany(
+    List<TaskInput> inputs, {
+    required String idempotencyKey,
+  }) => _change(
+    () => _api.addTasksBatch(
+      idempotencyKey: idempotencyKey,
+      body: TaskBatchRequest(key: idempotencyKey, tasks: inputs),
+    ),
+  );
+
   /// Fails with 412 when the task is no longer at this version.
   Future<void> edit(Task task, TaskInput input) => _change(
     () =>

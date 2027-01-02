@@ -31,3 +31,14 @@ Home Assistant chỉ đọc danh sách, và đánh dấu xong hoặc hoàn tác 
 - Android hỏi quyền "Chuông báo và lời nhắc". Không cho phép thì vẫn nhắc nhưng có thể trễ.
 - Nút trên thông báo: **Xong** (mở app rồi đánh dấu), **Nhắc lại sau 1 giờ** (không cần mở app).
 - Đăng xuất thì xoá hết lịch nhắc trong máy.
+
+## Đọc ghi chép viết tay
+
+Tab "Việc nhà" có nút **Đọc ghi chép viết tay** (web) và API `POST /api/v1/tasks/read-note` cho app.
+
+1. Chụp hoặc chọn tối đa 3 ảnh (JPEG/PNG, mỗi ảnh ≤ 8 MB). Ảnh chỉ nằm trong bộ nhớ, không lưu.
+2. AI nhà (qwen3-vl, cùng luồng với nhãn thực phẩm) **chỉ chép** từng dòng: tên việc, ghi chú, ngày, giờ, người được giao, dấu quan trọng, dòng khó đọc.
+3. Server kiểm tra lại bằng code: ngày/giờ sai thì bỏ trống và cảnh báo (không đoán), ngày đã qua thì cảnh báo, tên không khớp ai thì giao cho cả hai, tên việc trùng việc đang mở thì bỏ tích sẵn.
+4. Người dùng xem danh sách, sửa, bỏ tích dòng không cần, rồi bấm thêm. Lúc này mới ghi vào to-do (`POST /api/v1/tasks/batch`, tối đa 50 việc, mỗi việc một khóa chống trùng, việc lỗi không chặn việc khác).
+
+Không có gì được ghi trước khi người dùng xác nhận, vì chữ viết tay dễ đọc sai. Việc lặp lại (RRULE) không đọc từ ảnh; thêm tay sau nếu cần.

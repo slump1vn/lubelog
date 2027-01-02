@@ -52,6 +52,11 @@ namespace CarCareTracker.Tests
         }
 
         [Theory]
+        [InlineData(typeof(TaskDraftDto), "TaskDraft")]
+        [InlineData(typeof(TaskNoteReadResult), "TaskNoteReadResult")]
+        [InlineData(typeof(TaskBatchRequest), "TaskBatchRequest")]
+        [InlineData(typeof(TaskBatchResult), "TaskBatchResult")]
+        [InlineData(typeof(TaskBatchFailure), "TaskBatchFailure")]
         [InlineData(typeof(MeDto), "Me")]
         [InlineData(typeof(AccountDto), "Account")]
         [InlineData(typeof(CycleDto), "Cycle")]

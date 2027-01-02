@@ -166,3 +166,119 @@ function completeOverviewTask(id, occurrence) {
 function openTasksTab() {
     $("#tasks-tab").first().tab('show');
 }
+
+// Reading a photo of a handwritten to-do note: the AI only proposes a list, the person checks it, then the ticked rows are added in one go.
+var taskNoteKey = '';
+var taskNoteMembers = [];
+
+function noteSelectedMembers() {
+    //the member list is already on the page as the filter buttons.
+    var members = [];
+    $('[data-task-filter]').each(function () {
+        var id = String($(this).data('task-filter'));
+        if (id != '') { members.push({ id: id, name: $(this).text().trim() }); }
+    });
+    return members;
+}
+function showNoteReader() {
+    taskNoteKey = newTaskKey();
+    $('#taskNoteFiles').val('');
+    $('#taskNoteItems').empty();
+    $('#taskNoteReview, #taskNoteFooter').addClass('d-none');
+    $('#taskNotePick').removeClass('d-none');
+    $('#taskNoteRead').prop('disabled', false);
+    bootstrap.Modal.getOrCreateInstance($('#taskNoteModal')[0]).show();
+}
+function readTaskNote() {
+    var files = $('#taskNoteFiles')[0].files;
+    if (!files.length) {
+        errorToast($('#taskNoteFiles').prev('label').text());
+        return;
+    }
+    var data = new FormData();
+    for (var i = 0; i < files.length && i < 3; i++) { data.append('files', files[i]); }
+    $('#taskNoteRead').prop('disabled', true).addClass('disabled');
+    $.ajax({
+        url: '/Task/ReadNote', type: 'POST', data: data, processData: false, contentType: false,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        success: function (result) {
+            $('#taskNoteRead').prop('disabled', false).removeClass('disabled');
+            if (!result.success) {
+                errorToast(result.message || genericErrorMessage());
+                return;
+            }
+            renderTaskNote(result.items);
+        },
+        error: function () {
+            $('#taskNoteRead').prop('disabled', false).removeClass('disabled');
+            errorToast(genericErrorMessage());
+        }
+    });
+}
+function renderTaskNote(items) {
+    taskNoteMembers = noteSelectedMembers();
+    var container = $('#taskNoteItems').empty();
+    items.forEach(function (item, index) {
+        var row = $('<div class="border rounded p-2 mb-2 note-row"></div>');
+        var head = $('<div class="d-flex gap-2 align-items-start"></div>');
+        head.append($('<input type="checkbox" class="form-check-input mt-2 note-use" checked>').prop('checked', !item.duplicate).attr('aria-label', item.title));
+        var fields = $('<div class="flex-grow-1 row g-2"></div>');
+        fields.append($('<div class="col-12"></div>').append($('<input type="text" class="form-control note-title" maxlength="200">').val(item.title)));
+        var date = $('<input type="date" class="form-control form-control-sm note-date">').val(item.dueDate);
+        var time = $('<input type="time" class="form-control form-control-sm note-time">').val(item.dueTime);
+        var who = $('<select class="form-select form-select-sm note-who"></select>').append($('<option value="0"></option>').text($('#taskNoteModal').data('both') || '2'));
+        taskNoteMembers.forEach(function (m) { who.append($('<option></option>').val(m.id).text(m.name)); });
+        who.val(String(item.assigneeId));
+        if (who.val() === null) { who.val('0'); }
+        fields.append($('<div class="col-5"></div>').append(date), $('<div class="col-3"></div>').append(time), $('<div class="col-4"></div>').append(who));
+        fields.append($('<div class="col-12"></div>').append($('<input type="text" class="form-control form-control-sm note-notes" maxlength="2000">').val(item.notes)));
+        head.append(fields);
+        head.append($('<div class="form-check form-switch mt-1"></div>').append($('<input type="checkbox" class="form-check-input note-important" title="!">').prop('checked', item.important)));
+        row.append(head);
+        var flags = (item.unsure ? ['⚠'] : []).concat(item.warnings);
+        if (flags.length) {
+            row.append($('<div class="small text-warning-emphasis mt-1"></div>').text(flags.join(' · ')));
+        }
+        container.append(row);
+    });
+    $('#taskNotePick').addClass('d-none');
+    $('#taskNoteReview, #taskNoteFooter').removeClass('d-none');
+}
+function saveTaskNote() {
+    var tasks = [];
+    $('#taskNoteItems .note-row').each(function () {
+        var row = $(this);
+        if (!row.find('.note-use').prop('checked')) { return; }
+        var date = row.find('.note-date').val();
+        tasks.push({
+            title: row.find('.note-title').val(),
+            notes: row.find('.note-notes').val(),
+            assigneeId: parseInt(row.find('.note-who').val(), 10) || 0,
+            dueDate: date,
+            dueTime: date ? row.find('.note-time').val() : '',
+            important: row.find('.note-important').prop('checked'),
+            reminderMinutes: date ? [0] : []
+        });
+    });
+    if (!tasks.length) { return; }
+    $('#taskNoteSave').prop('disabled', true);
+    $.ajax({
+        url: '/Task/AddBatch', type: 'POST', contentType: 'application/json',
+        data: JSON.stringify({ key: taskNoteKey, tasks: tasks }),
+        success: function (result) {
+            $('#taskNoteSave').prop('disabled', false);
+            if (result.failed && result.failed.length) {
+                errorToast(result.failed.map(function (f) { return f.title + ': ' + f.message; }).join('\n'));
+            }
+            if (result.added > 0) {
+                successToast(result.added + '/' + tasks.length);
+                bootstrap.Modal.getOrCreateInstance($('#taskNoteModal')[0]).hide();
+                loadTasks();
+            }
+        },
+        error: function () {
+            $('#taskNoteSave').prop('disabled', false);
+            errorToast(genericErrorMessage());
+        }
+    });
+}
