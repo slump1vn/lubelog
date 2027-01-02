@@ -660,6 +660,13 @@ void main() {
     expect(find.text('1 vượt hạn mức'), findsOneWidget);
     expect(find.text('Vượt 500.000 ₫'), findsOneWidget);
     await tester.scrollUntilVisible(
+      find.byKey(const Key('debts-widget')),
+      300,
+      scrollable: scroll,
+    );
+    expect(find.text('Khoản vay'), findsOneWidget);
+    expect(find.text('Trả hết sau 2 kỳ, khoảng 03/2027'), findsOneWidget);
+    await tester.scrollUntilVisible(
       find.text('1 chờ bạn'),
       300,
       scrollable: scroll,

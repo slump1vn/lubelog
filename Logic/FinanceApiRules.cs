@@ -111,9 +111,16 @@ namespace CarCareTracker.Logic
                 Limits = model.Limits.Select(ToDto).ToList(),
                 UncategorizedOut = model.UncategorizedOut,
                 Forecast = model.Forecast == null ? null : ToDto(model.Forecast),
-                SpendRequestsWaiting = model.SpendRequestsWaiting
+                SpendRequestsWaiting = model.SpendRequestsWaiting,
+                Debts = model.Debts.Select(ToDto).ToList(),
+                DebtsWithoutBalance = model.DebtsWithoutBalance
             };
         }
+        public static DebtStatusDto ToDto(DebtStatus x) => new DebtStatusDto
+        {
+            Name = x.Name, Balance = x.Balance, StartBalance = x.StartBalance, MonthlyPayment = x.MonthlyPayment,
+            AnnualInterestRate = x.AnnualInterestRate, MonthsLeft = x.MonthsLeft, PayoffDate = x.PayoffDate, InterestLeft = x.InterestLeft, Level = x.Level
+        };
         public static CategoryLimitDto ToDto(CategoryLimitStatus x) => new CategoryLimitDto { Name = x.Name, Limit = x.Limit, Spent = x.Spent, Percent = x.Percent, PerDayLeft = x.PerDayLeft, Level = x.Level };
         public static ForecastDto ToDto(CashForecast x) => new ForecastDto
         {

@@ -34,6 +34,8 @@ export 'default_client/models/category_limit.dart';
 export 'default_client/models/category_limit_level.dart';
 export 'default_client/models/cycle.dart';
 export 'default_client/models/dashboard.dart';
+export 'default_client/models/debt_status.dart';
+export 'default_client/models/debt_status_level.dart';
 export 'default_client/models/direction.dart';
 export 'default_client/models/food_activity.dart';
 export 'default_client/models/food_analyze_request.dart';

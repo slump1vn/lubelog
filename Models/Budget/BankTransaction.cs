@@ -169,6 +169,29 @@ namespace CarCareTracker.Models
         public CashForecast? Forecast { get; set; }
         /// <summary>Requests to spend that the signed-in user has yet to answer.</summary>
         public int SpendRequestsWaiting { get; set; }
+        /// <summary>Debts with a known balance: what is left and when they will be paid off.</summary>
+        public List<DebtStatus> Debts { get; set; } = new List<DebtStatus>();
+        /// <summary>Debts whose balance the household has not entered, so they cannot be projected.</summary>
+        public int DebtsWithoutBalance { get; set; }
+    }
+    /// <summary>Where a debt stands today and when it will be paid off if the monthly payment keeps being made on time.</summary>
+    public class DebtStatus
+    {
+        public string Name { get; set; } = string.Empty;
+        /// <summary>Estimated balance today: the balance entered, minus the payments that fell due since.</summary>
+        public long Balance { get; set; }
+        /// <summary>The balance when it was entered.</summary>
+        public long StartBalance { get; set; }
+        public long MonthlyPayment { get; set; }
+        public decimal? AnnualInterestRate { get; set; }
+        /// <summary>Payments still to make; null when the payment does not even cover the interest.</summary>
+        public int? MonthsLeft { get; set; }
+        /// <summary>Date of the last payment; null when MonthsLeft is null.</summary>
+        public DateOnly? PayoffDate { get; set; }
+        /// <summary>Interest still to pay until the payoff; 0 without a rate.</summary>
+        public long InterestLeft { get; set; }
+        /// <summary>"ok", "done" (nothing left) or "never" (the payment does not cover the interest).</summary>
+        public string Level { get; set; } = "ok";
     }
     /// <summary>What the joint account can spend until the next payday, after the fixed payments due before it.</summary>
     public class CashForecast

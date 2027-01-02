@@ -65,6 +65,7 @@ namespace CarCareTracker.Tests
         [InlineData(typeof(TransactionDto), "Transaction")]
         [InlineData(typeof(DashboardDto), "Dashboard")]
         [InlineData(typeof(CategoryLimitDto), "CategoryLimit")]
+        [InlineData(typeof(DebtStatusDto), "DebtStatus")]
         [InlineData(typeof(ForecastDto), "Forecast")]
         [InlineData(typeof(MoneyMeetingDto), "MoneyMeeting")]
         [InlineData(typeof(MoneyMeetingNoteDto), "MoneyMeetingNote")]

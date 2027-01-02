@@ -83,6 +83,28 @@ namespace CarCareTracker.Models.Api
         public ForecastDto? Forecast { get; set; }
         /// <summary>Spend requests the caller has yet to answer.</summary>
         public int SpendRequestsWaiting { get; set; }
+        /// <summary>Debts with a known balance and when they will be paid off.</summary>
+        public List<DebtStatusDto> Debts { get; set; } = new();
+        /// <summary>Debts with a monthly payment but no balance entered yet.</summary>
+        public int DebtsWithoutBalance { get; set; }
+    }
+    public class DebtStatusDto
+    {
+        public string Name { get; set; } = string.Empty;
+        /// <summary>Estimated balance today.</summary>
+        public long Balance { get; set; }
+        /// <summary>Balance when it was last entered.</summary>
+        public long StartBalance { get; set; }
+        public long MonthlyPayment { get; set; }
+        /// <summary>Percent per year; null when unknown.</summary>
+        public decimal? AnnualInterestRate { get; set; }
+        /// <summary>Payments left; null when the payment does not cover the interest.</summary>
+        public int? MonthsLeft { get; set; }
+        /// <summary>Date of the last payment; null when MonthsLeft is null.</summary>
+        public DateOnly? PayoffDate { get; set; }
+        public long InterestLeft { get; set; }
+        /// <summary>"ok", "done" or "never".</summary>
+        public string Level { get; set; } = "ok";
     }
     public class CategoryLimitDto
     {

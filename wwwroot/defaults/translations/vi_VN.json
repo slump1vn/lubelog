@@ -1231,5 +1231,15 @@
   "That_request_was_not_found": "Không tìm thấy yêu cầu này",
   "That_request_was_already_answered": "Yêu cầu này đã được trả lời",
   "Your_partner_has_to_answer_your_request": "Người kia cần trả lời yêu cầu của bạn",
-  "The_answer_could_not_be_saved": "Không lưu được câu trả lời"
+  "The_answer_could_not_be_saved": "Không lưu được câu trả lời",
+  "Debt_payoff": "Tiến độ trả nợ",
+  "Paid_off": "Đã trả hết",
+  "The_monthly_payment_does_not_cover_the_interest,_so_this_debt_will_not_be_paid_off.": "Số trả mỗi tháng chưa đủ trả lãi, nên khoản nợ này sẽ không hết.",
+  "Paid_off_in_{0}_payments,_around_{1}": "Trả hết sau {0} kỳ, khoảng {1}",
+  "Enter_the_remaining_balance_(and_the_interest_rate)_of_your_debts_in_Settings_to_see_when_they_will_be_paid_off.": "Nhập dư nợ (và lãi suất) của các khoản nợ trong Cài đặt để xem khi nào trả hết.",
+  "{0}_paid_since_you_entered_the_balance": "Đã trả {0} kể từ lúc nhập dư nợ",
+  "{0}_a_month": "{0} mỗi tháng",
+  "{0}%_a_year": "{0}% một năm",
+  "Interest_still_to_pay:_about_{0}": "Còn phải trả lãi khoảng {0}",
+  "Estimate:_it_assumes_each_payment_is_made_on_its_due_day._Enter_the_balance_from_the_lender's_statement_again_now_and_then_to_correct_it.": "Ước tính: coi như mỗi kỳ đều trả đúng ngày. Thỉnh thoảng hãy nhập lại dư nợ theo sao kê của bên cho vay để chỉnh cho đúng."
 }

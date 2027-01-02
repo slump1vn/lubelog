@@ -67,6 +67,20 @@ final dashboardJson = <String, Object?>{
       'level': 'ok',
     },
   ],
+  'debts': [
+    {
+      'name': 'Khoản vay',
+      'balance': 16000000,
+      'startBalance': 24000000,
+      'monthlyPayment': 8000000,
+      'annualInterestRate': null,
+      'monthsLeft': 2,
+      'payoffDate': '2027-03-21',
+      'interestLeft': 0,
+      'level': 'ok',
+    },
+  ],
+  'debtsWithoutBalance': 0,
   'uncategorizedOut': 0,
   'forecast': {
     'payday': '2026-12-05',

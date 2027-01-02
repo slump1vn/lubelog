@@ -151,6 +151,74 @@ class ForecastWidget extends StatelessWidget {
   }
 }
 
+/// "Trả nợ": what is left of each debt and when it will be paid off.
+class DebtsWidget extends StatelessWidget {
+  const DebtsWidget(this.debts, {required this.withoutBalance, super.key});
+
+  final List<DebtStatus> debts;
+  final int withoutBalance;
+
+  @override
+  Widget build(BuildContext context) {
+    if (debts.isEmpty && withoutBalance == 0) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return DashboardWidget(
+      key: const Key('debts-widget'),
+      title: 'Tiến độ trả nợ',
+      icon: Icons.account_balance_outlined,
+      route: '/overview/cycle',
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final d in debts)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(d.name, style: theme.textTheme.titleSmall),
+                    Text(
+                      formatVnd(d.balance),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    if (d.level == DebtStatusLevel.done)
+                      Text('Đã trả hết', style: muted)
+                    else if (d.level == DebtStatusLevel.never)
+                      Text(
+                        'Số trả mỗi tháng chưa đủ trả lãi, khoản nợ này sẽ không hết.',
+                        style: muted?.copyWith(color: theme.colorScheme.error),
+                      )
+                    else if (d.monthsLeft != null && d.payoffDate != null)
+                      Text(
+                        'Trả hết sau ${d.monthsLeft} kỳ, khoảng ${_monthOf(d.payoffDate!)}'
+                        '${d.interestLeft > 0 ? ', còn ~${formatVnd(d.interestLeft)} tiền lãi' : ''}',
+                        style: muted,
+                      ),
+                  ],
+                ),
+              ),
+            if (withoutBalance > 0)
+              Text(
+                'Nhập dư nợ (và lãi suất) trong Cài đặt trên web để xem khi nào trả hết.',
+                style: muted,
+              ),
+            if (debts.isNotEmpty)
+              Text('Ước tính, coi như mỗi kỳ đều trả đúng ngày.', style: muted),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _monthOf(String isoDate) =>
+      '${isoDate.substring(5, 7)}/${isoDate.substring(0, 4)}';
+}
+
 /// Entry points to the two money habits: asking before spending, and the
 /// monthly money meeting.
 class HabitsWidget extends StatelessWidget {
