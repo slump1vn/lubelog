@@ -19,6 +19,8 @@ namespace CarCareTracker.Tests
         [InlineData("POST", "/mcp", true)]
         [InlineData("POST", "/mcp/", true)]
         [InlineData("PUT", "/api/v1/tasks/settings", false)]
+        [InlineData("POST", "/api/v1/tasks/batch", false)]
+        [InlineData("POST", "/api/v1/tasks/read-note", false)]
         [InlineData("DELETE", "/api/v1/tasks", false)]
         [InlineData("GET", "/api/v1/tasks/5/complete", false)]
         [InlineData("POST", "/api/v1/tasks/5/other", false)]
